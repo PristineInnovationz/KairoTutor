@@ -93,7 +93,7 @@
     }
     .mobile-dock {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
-      display: grid; grid-template-columns: repeat(5, 1fr);
+      display: grid; grid-template-columns: repeat(6, 1fr);
       background: rgba(13, 21, 38, 0.97); backdrop-filter: blur(14px);
       border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
     }
@@ -284,6 +284,47 @@
     }
     .voice-ring.listening { border-color: var(--cyan); box-shadow: 0 0 28px rgba(56,189,248,0.55); transform: scale(1.06); }
 
+
+    /* Zoski Learning (Concept by Zoe Solis) */
+    .zoski-banner {
+      background: linear-gradient(135deg, rgba(212,175,55,0.18), rgba(56,189,248,0.14), rgba(167,139,250,0.14));
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+    }
+    .zoski-credit {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px;
+      border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+      background: rgba(243,208,107,0.16); border: 1px solid var(--gold-bright); color: var(--gold-bright);
+    }
+    .yt-strip {
+      background: #080f1f; border: 1px solid rgba(248,113,113,0.32);
+      border-radius: 12px; padding: 12px; margin-bottom: 12px;
+    }
+    .yt-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 8px; }
+    @media (min-width: 640px) { .yt-grid { grid-template-columns: 1fr 1fr; } }
+    .yt-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 11px; text-decoration: none; color: var(--text);
+      background: var(--surface-2); border: 1px solid var(--border-soft); transition: 0.15s ease;
+    }
+    .yt-card:hover { border-color: #ef4444; background: rgba(239,68,68,0.1); }
+    .yt-play {
+      flex: 0 0 auto; width: 32px; height: 32px; border-radius: 8px;
+      background: #ef4444; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.85rem;
+    }
+    .todo-item {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 12px 14px; border-radius: 12px; margin-bottom: 9px;
+      background: var(--surface-2); border: 1px solid var(--border-soft); border-left: 4px solid var(--gold);
+    }
+    .todo-item.done { opacity: 0.58; border-left-color: var(--green); }
+    .todo-item.done .todo-title { text-decoration: line-through; }
+    .todo-item.overdue { border-left-color: var(--red); }
+    .todo-meta { font-size: 0.76rem; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+    .due-pill { padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 0.72rem; background: var(--surface-3); color: var(--gold-bright); }
+    .due-pill.today { background: rgba(56,189,248,0.2); color: #7dd3fc; }
+    .due-pill.overdue { background: rgba(248,113,113,0.22); color: #fecaca; }
+    .zoski-footer-credit { text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: 16px; padding: 10px; border-top: 1px solid var(--border-soft); }
+
     @media print {
       body { background: #fff !important; color: #000 !important; }
       .topbar, .desktop-nav, .mobile-dock, .omni-bar, .subtab-bar, button, input, select, textarea, .no-print { display: none !important; }
@@ -293,6 +334,10 @@
   </style>
 </head>
 <body>
+  <!-- Auto-hides the instant JavaScript runs in a real browser (Safari/Chrome/GitHub Pages) -->
+  <div id="jsPreviewBanner" style="background:#7f1d1d;color:#fef2f2;padding:10px 14px;text-align:center;font-size:0.84rem;border-bottom:1px solid #f87171;">
+    ⚠️ <strong>Static Preview Mode (JavaScript Disabled):</strong> File previews (iPhone Files Quick Look, Android HTML Viewer, or in-app viewers) block buttons &amp; tabs. Open this file in <strong>Chrome / Safari</strong> or deploy to <strong>GitHub Pages</strong> to use all tabs.
+  </div>
   <header class="topbar">
     <div class="brand">
       <svg width="36" height="36" viewBox="0 0 64 64" fill="none" aria-hidden="true">
@@ -318,6 +363,7 @@
     <button class="nav-btn" data-tab="write" onclick="switchTab('write')"><span class="ico">✍️</span>Write & Research</button>
     <button class="nav-btn" data-tab="learn" onclick="switchTab('learn')"><span class="ico">🎓</span>Teacher & Labs</button>
     <button class="nav-btn" data-tab="study" onclick="switchTab('study')"><span class="ico">🎯</span>Exams & Study</button>
+    <button class="nav-btn" data-tab="zoski" onclick="switchTab('zoski')"><span class="ico">✨</span>Zoski Learning</button>
     <button class="nav-btn" data-tab="hub" onclick="switchTab('hub')"><span class="ico">👤</span>Hub & Parent</button>
   </nav>
 
@@ -414,10 +460,12 @@
             <button class="btn purple" style="padding:6px 10px;font-size:0.78rem;" onclick="visualizeAsMindMap(lastResponseText, 'solveDiagramWrap')">🗺️ Visualize</button>
             <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="speakText(lastResponseText)">🔊 Read</button>
             <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="copyPlain(lastResponseText)">📋 Copy</button>
+            <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="quickAddToZoski('solve', document.getElementById('solveInput').value || 'Homework Practice')">✨ To-Do</button>
             <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="saveToMistakeVault()">📌 Vault</button>
           </div>
         </div>
 
+        <div id="solveYtStrip" style="display:none;"></div>
         <div id="solveDiagramWrap" style="display:none;"></div>
         <div id="stepRevealContainer"></div>
         <div id="revealControls" class="row no-print" style="margin-top:10px;display:none;">
@@ -711,9 +759,11 @@
             <span id="teachStageTitle">Mini-Lesson</span>
             <div class="row no-print">
               <button class="btn purple" style="padding:6px 10px;font-size:0.78rem;" onclick="visualizeAsMindMap(document.getElementById('teachOutput').innerText, 'teachDiagramWrap')">🗺️ Visualize</button>
+              <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="quickAddToZoski('learn', document.getElementById('teachTopicInput').value)">✨ To-Do</button>
               <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="speakText(document.getElementById('teachOutput').innerText)">🔊 Read</button>
             </div>
           </div>
+          <div id="teachYtStrip" style="display:none;"></div>
           <div id="teachDiagramWrap" style="display:none;"></div>
           <div id="teachOutput" class="output-box" style="margin-top:0;"></div>
           <div id="teachPracticeBox" class="no-print" style="display:none;margin-top:12px;">
@@ -980,6 +1030,94 @@
       </div>
     </section>
 
+
+    <!-- ================================================================== -->
+    <!-- TAB 6: ZOSKI LEARNING (CONCEPT BY ZOE SOLIS)                       -->
+    <!-- ================================================================== -->
+    <section id="tab-zoski" class="tab">
+      <div class="zoski-banner">
+        <div class="card-title" style="margin-bottom:6px;">
+          <span>✨ Zoski Learning Hub</span>
+          <span class="zoski-credit">💡 Concept &amp; Credit: Zoe Solis</span>
+        </div>
+        <p class="muted" style="margin:0 0 10px;">
+          Your daily, weekly, and monthly learning command center—redirecting straight to what needs to be learned, posted, or completed, paired with short under-4-minute YouTube explainers.
+        </p>
+        <div class="row">
+          <button class="badge" id="zoskiSyncBadge" onclick="switchTab('hub')">☁️ Connect Firebase to Sync Week/Month</button>
+          <span class="muted" id="zoskiStats">0 due today • 0 completed</span>
+        </div>
+      </div>
+
+      <!-- Daily / Weekly / Monthly Action To-Do Planner -->
+      <div class="card gold">
+        <div class="card-title">
+          <span>📋 Daily, Weekly &amp; Monthly Action Planner</span>
+          <div class="row" style="gap:6px;">
+            <button class="pill active" data-zfilter="today" onclick="setZoskiFilter('today')">Today</button>
+            <button class="pill" data-zfilter="week" onclick="setZoskiFilter('week')">This Week</button>
+            <button class="pill" data-zfilter="month" onclick="setZoskiFilter('month')">This Month</button>
+            <button class="pill" data-zfilter="all" onclick="setZoskiFilter('all')">All</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label">What needs to be learned, posted, or completed?</label>
+            <input type="text" id="zoskiTaskTitle" placeholder="e.g., Post Chapter 5 Discussion, Finish Quadratics Worksheet..." />
+          </div>
+          <div>
+            <label class="field-label">Subject / Topic (for Video Links &amp; Smart Redirect)</label>
+            <input type="text" id="zoskiTaskSubject" placeholder="e.g., Quadratic Formula, Mitosis, AP US History..." />
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-top:10px;">
+          <div>
+            <label class="field-label">Action &amp; Redirect Destination</label>
+            <select id="zoskiTaskType">
+              <option value="learn">📖 Learn → AI Teacher</option>
+              <option value="solve">📝 Complete / Solve → Solve &amp; STEM</option>
+              <option value="post">📮 Post / Write → Write &amp; Research</option>
+              <option value="exam">🎯 Exam / Quiz → Exams &amp; Study</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Due Date</label>
+            <input type="date" id="zoskiTaskDate" />
+          </div>
+          <div style="display:flex;align-items:flex-end;gap:8px;">
+            <button class="btn primary" style="flex:1;" onclick="addZoskiTask()">+ Add Task</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);">
+          <input type="text" id="zoskiAiPlanInput" placeholder="Or let Kairo auto-build your week/month (e.g., Biology Midterm in 10 days + Essay due Friday)..." style="flex:1;" />
+          <button class="btn cyan" id="zoskiAiPlanBtn" onclick="aiGenerateZoskiPlan()">✨ AI Fill My Planner</button>
+        </div>
+
+        <div id="zoskiTodoList" style="margin-top:14px;"></div>
+      </div>
+
+      <!-- Short YouTube Video Companion -->
+      <div class="card gold">
+        <div class="card-title">
+          <span>📺 Zoski Short YouTube Videos (Under 4 Min)</span>
+          <span class="tag-chip">Instant Visual Refreshers</span>
+        </div>
+        <p class="muted" style="margin-top:0;">Enter any subject or click <strong>📺 &lt;4m Videos</strong> on any task, homework question, or lesson to jump straight to short, focused YouTube explainers.</p>
+        <div class="row">
+          <input type="text" id="zoskiYtQuery" placeholder="e.g., Photosynthesis light reactions, Factoring quadratics, Thesis statements..." style="flex:1;" onkeydown="if(event.key==='Enter') runZoskiVideoSearch()" />
+          <button class="btn primary" onclick="runZoskiVideoSearch()">📺 Find Short Videos</button>
+        </div>
+        <div id="zoskiYtResults" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="zoski-footer-credit">
+        ✨ <strong>Zoski Learning</strong> — Short-form video discovery &amp; smart daily/weekly/monthly action planning, credited to <strong>Zoe Solis</strong>.
+      </div>
+    </section>
+
     <!-- ================================================================== -->
     <!-- TAB 5: HUB, PROFILES, ACCESSIBILITY, API & PARENT                  -->
     <!-- ================================================================== -->
@@ -1082,10 +1220,53 @@
     <button class="nav-btn" data-tab="write" onclick="switchTab('write')"><span class="ico">✍️</span>Write</button>
     <button class="nav-btn" data-tab="learn" onclick="switchTab('learn')"><span class="ico">🎓</span>Labs</button>
     <button class="nav-btn" data-tab="study" onclick="switchTab('study')"><span class="ico">🎯</span>Exams</button>
+    <button class="nav-btn" data-tab="zoski" onclick="switchTab('zoski')"><span class="ico">✨</span>Zoski</button>
     <button class="nav-btn" data-tab="hub" onclick="switchTab('hub')"><span class="ico">👤</span>Hub</button>
   </nav>
 
 
+
+
+  <!-- Isolated Core Navigation Script (immune to errors in optional modules) -->
+  <script>
+    (function() {
+      var banner = document.getElementById('jsPreviewBanner');
+      if (banner) banner.style.display = 'none';
+
+      window.switchTab = function(tabId) {
+        var tabs = document.querySelectorAll('.tab');
+        for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+        var target = document.getElementById('tab-' + tabId);
+        if (target) target.classList.add('active');
+        var btns = document.querySelectorAll('.nav-btn');
+        for (var j = 0; j < btns.length; j++) {
+          btns[j].classList.toggle('active', btns[j].getAttribute('data-tab') === tabId);
+        }
+        try { window.scrollTo(0, 0); } catch (e) {}
+      };
+
+      window.switchSub = function(barId, panelId) {
+        var panels = document.querySelectorAll('.subpanel[data-group="' + barId + '"]');
+        for (var i = 0; i < panels.length; i++) panels[i].classList.remove('active');
+        var target = document.getElementById(panelId);
+        if (target) target.classList.add('active');
+        var pills = document.querySelectorAll('#' + barId + ' .pill');
+        for (var j = 0; j < pills.length; j++) {
+          pills[j].classList.toggle('active', pills[j].getAttribute('data-sub') === panelId);
+        }
+      };
+
+      // Also attach native click listeners as backup to inline onclick
+      var navBtns = document.querySelectorAll('.nav-btn[data-tab]');
+      for (var k = 0; k < navBtns.length; k++) {
+        (function(btn) {
+          btn.addEventListener('click', function() {
+            window.switchTab(btn.getAttribute('data-tab'));
+          });
+        })(navBtns[k]);
+      }
+    })();
+  </script>
 
   <script>
     const SUBJECTS_BY_GRADE = {
@@ -1129,7 +1310,8 @@
       fbAutoSync: true,
       vault: [],
       proofLogs: [],
-      binders: []
+      binders: [],
+      zoskiTodos: []
     };
 
     let state = loadState();
@@ -1160,15 +1342,25 @@
     let blurtSec = 180, blurtInt = null;
     let currentExam = [], examTimerInt = null, examSec = 0;
 
+    function cloneDefaultState() { return JSON.parse(JSON.stringify(defaultState)); }
     function loadState() {
       try {
-        const raw = localStorage.getItem('kairo_tutor_v4_state') || localStorage.getItem('kairo_v3_state') || localStorage.getItem('kairo_v2_state');
-        return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
-      } catch { return structuredClone(defaultState); }
+        const raw = localStorage.getItem('kairo_tutor_v4_state');
+        if (!raw) return cloneDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return cloneDefaultState();
+        const merged = { ...cloneDefaultState(), ...parsed };
+        if (!Array.isArray(merged.profiles) || !merged.profiles.length) merged.profiles = cloneDefaultState().profiles;
+        if (!Array.isArray(merged.vault)) merged.vault = [];
+        if (!Array.isArray(merged.proofLogs)) merged.proofLogs = [];
+        if (!Array.isArray(merged.binders)) merged.binders = [];
+        if (!Array.isArray(merged.zoskiTodos)) merged.zoskiTodos = [];
+        return merged;
+      } catch { return cloneDefaultState(); }
     }
     let fbAutoTimer = null;
     function saveState(skipCloud = false) {
-      localStorage.setItem('kairo_tutor_v4_state', JSON.stringify(state));
+      try { localStorage.setItem('kairo_tutor_v4_state', JSON.stringify(state)); } catch (e) { console.warn('Storage save skipped:', e); }
       if (!skipCloud && state.fbAutoSync !== false && window._fbUser && window.pushToFirebase) {
         clearTimeout(fbAutoTimer);
         fbAutoTimer = setTimeout(() => window.pushToFirebase(true), 1200);
@@ -1178,18 +1370,21 @@
     function isKidProfile(p) { return p.grade === 'K-2' || p.grade === '3-5'; }
 
     function init() {
-      document.getElementById('connMode').value = state.connMode || 'direct';
-      document.getElementById('directApiKey').value = state.directApiKey || '';
-      document.getElementById('bilingualLang').value = state.bilingualLang || '';
-      document.getElementById('fbConfigInput').value = state.fbConfigRaw || '';
-      document.getElementById('fbAutoSyncToggle').checked = state.fbAutoSync !== false;
+      try {
+        const cm = document.getElementById('connMode'); if (cm) cm.value = state.connMode || 'direct';
+        const dk = document.getElementById('directApiKey'); if (dk) dk.value = state.directApiKey || '';
+        const bl = document.getElementById('bilingualLang'); if (bl) bl.value = state.bilingualLang || '';
+        const fc = document.getElementById('fbConfigInput'); if (fc) fc.value = state.fbConfigRaw || '';
+        const fa = document.getElementById('fbAutoSyncToggle'); if (fa) fa.checked = state.fbAutoSync !== false;
+      } catch (e) { console.warn(e); }
       if (state.fbConfigRaw) setTimeout(() => initFirebaseFromConfig(state.fbConfigRaw, true), 250);
-      applyAccessibility();
-      renderProfileUI();
-      renderVault();
-      renderBinders();
-      updateApiBadge();
-      initScratchpad();
+      try { applyAccessibility(); } catch (e) { console.warn(e); }
+      try { renderProfileUI(); } catch (e) { console.warn(e); }
+      try { renderVault(); } catch (e) { console.warn(e); }
+      try { renderBinders(); } catch (e) { console.warn(e); }
+      try { renderZoskiTodos(); } catch (e) { console.warn(e); }
+      try { updateApiBadge(); } catch (e) { console.warn(e); }
+      try { initScratchpad(); } catch (e) { console.warn(e); }
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
@@ -1227,7 +1422,7 @@
       `).join('');
     }
 
-    function selectProfile(id) { state.activeProfileId = id; chatHistory = []; saveState(); renderProfileUI(); }
+    function selectProfile(id) { state.activeProfileId = id; chatHistory = []; saveState(); renderProfileUI(); renderZoskiTodos(); }
     function addProfile() {
       const name = document.getElementById('newProfName').value.trim();
       const grade = document.getElementById('newProfGrade').value;
@@ -1331,7 +1526,7 @@
         .replace(/\bpi\b/g, 'Math.PI')
         .replace(/\be\b/g, 'Math.E')
         .replace(/\b(sin|cos|tan|sqrt|abs|log|exp|floor|ceil)\b/g, 'Math.$1');
-      if (/[^0-9x+\-*/().,MathPIEsincoqtablgf\s]/.test(s)) return NaN;
+      if (/[^0-9x+\-*/().,MathPIEsincoqtablgfrpue\s]/.test(s)) return NaN;
       try { return Function('x', `"use strict"; return (${s});`)(xVal); } catch { return NaN; }
     }
     function drawGraph() {
@@ -1563,6 +1758,7 @@
         });
         lastResponseText = data.text;
         chatHistory.push({ role: 'user', text: prompt || '[Image]' }, { role: 'model', text: data.text });
+        renderShortYouTubeStrip(prompt || 'Homework Topic', 'solveYtStrip', data.sources);
         displayStepReveal(data.text, `${currentOmni.toUpperCase()} (${p.honorMode ? 'HONOR' : 'GOD MODE'}) • ${data.modelUsed}`, !p.honorMode);
         addXP(p.honorMode ? 20 : 10);
         if (isKidProfile(p)) speakText(data.text);
@@ -1758,6 +1954,7 @@
       try {
         const data = await callGemini({ prompt: `Teach me "${topic}" in ${subject}.`, omniMode: 'teach', teachStage: stage, subject, tier: 'standard' });
         out.innerHTML = formatRichText(data.text); renderMathIn(out);
+        renderShortYouTubeStrip(`${topic} ${subject}`, 'teachYtStrip', data.sources);
         if (isKidProfile(getActiveProfile())) speakText(data.text);
       } catch (err) { out.textContent = 'Error: ' + err.message; }
     }
@@ -1777,7 +1974,7 @@
       if (!name || !content) return alert('Enter a course name and load or paste class notes first.');
       const existing = state.binders.find(b => b.name.toLowerCase() === name.toLowerCase());
       if (existing) existing.content = content; else state.binders.unshift({ id: 'b_' + Date.now(), name, content });
-      saveState(); renderBinders(); alert(`Saved "${name}" to Class Binder!`);
+      saveState(); renderBinders(); renderZoskiTodos(); alert(`Saved "${name}" to Class Binder!`);
     }
     function renderBinders() {
       state.binders = state.binders || [];
@@ -2148,12 +2345,14 @@
             document.getElementById('fbSignInBtn').style.display = 'none';
             document.getElementById('fbSignOutBtn').style.display = 'inline-flex';
             document.getElementById('fbSyncControls').style.display = 'flex';
+            updateZoskiSyncBadge();
             await pullFromFirebase(true);
           } else {
             badge.textContent = 'Signed Out';
             document.getElementById('fbSignInBtn').style.display = 'inline-flex';
             document.getElementById('fbSignOutBtn').style.display = 'none';
             document.getElementById('fbSyncControls').style.display = 'none';
+            updateZoskiSyncBadge();
           }
         });
       } catch (err) {
@@ -2205,7 +2404,7 @@
           const localFb = state.fbConfigRaw;
           state = { ...defaultState, ...snap.data().payload, directApiKey: localKey, fbConfigRaw: localFb };
           saveState(true);
-          renderProfileUI(); renderVault(); renderBinders(); applyAccessibility();
+          renderProfileUI(); renderVault(); renderBinders(); renderZoskiTodos(); applyAccessibility();
           status.textContent = `✅ Pulled cloud data (${new Date().toLocaleTimeString()})`;
         } else {
           status.textContent = 'Signed in! No cloud save yet — pushing current data...';
@@ -2213,6 +2412,273 @@
         }
       } catch (err) {
         status.textContent = '❌ Pull error: ' + err.message;
+      }
+    }
+
+
+    // =========================================================================
+    // ZOSKI LEARNING (CONCEPT & CREDIT: ZOE SOLIS) — SHORT YOUTUBE + PLANNER
+    // =========================================================================
+    let zoskiFilter = 'today';
+
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function updateZoskiSyncBadge() {
+      const el = document.getElementById('zoskiSyncBadge');
+      if (!el) return;
+      if (window._fbUser) {
+        el.innerHTML = `<span class="dot"></span> 🔥 Firebase Cloud Synced (${escapeHtml(window._fbUser.displayName || window._fbUser.email)})`;
+      } else {
+        el.innerHTML = `<span class="dot warn"></span> ☁️ Connect Firebase in Hub to Sync Week &amp; Month`;
+      }
+    }
+
+    function buildShortYouTubeLinks(topic, gradeLevel, directSources = []) {
+      const clean = String(topic || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+      if (!clean) return [];
+      const gradeTag = (gradeLevel === 'K-2' || gradeLevel === '3-5') ? 'for kids' : (gradeLevel === 'College' || gradeLevel === 'Grad/PhD') ? 'college' : '';
+      // sp=EgIYAQ%3D%3D filters YouTube search results to Short videos (< 4 minutes)
+      const ytShortUrl = (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}&sp=EgIYAQ%3D%3D`;
+      const ytShortsOnly = (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q + ' #shorts')}`;
+
+      const links = [];
+      // Include any direct YouTube URLs returned by Gemini Google Search grounding first
+      (directSources || []).forEach((s) => {
+        if (s && s.uri && /youtube\.com\/watch|youtu\.be\//i.test(s.uri)) {
+          links.push({ title: s.title || 'Direct YouTube Video', sub: 'Direct Matched Video', url: s.uri, badge: 'DIRECT' });
+        }
+      });
+
+      links.push(
+        { title: `${clean} — Quick Explainer`, sub: 'YouTube videos under 4 minutes', url: ytShortUrl(`${clean} ${gradeTag} quick explanation`), badge: '< 4 min' },
+        { title: `${clean} — Step-by-Step Example`, sub: 'Short worked example walkthrough', url: ytShortUrl(`${clean} ${gradeTag} step by step example`), badge: '< 4 min' },
+        { title: `${clean} — 60-Second Shorts`, sub: 'Ultra-short visual recap (#shorts)', url: ytShortsOnly(`${clean} ${gradeTag}`), badge: 'SHORTS' },
+        { title: `${clean} — Common Mistakes`, sub: 'Fast tips before quizzes & tests', url: ytShortUrl(`${clean} common mistakes tips`), badge: '< 4 min' }
+      );
+      return links.slice(0, 4);
+    }
+
+    function renderShortYouTubeStrip(topic, containerId, directSources = []) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      const clean = String(topic || '').trim();
+      if (!clean) { box.style.display = 'none'; return; }
+      const p = getActiveProfile();
+      const cards = buildShortYouTubeLinks(clean, p.grade, directSources);
+      box.style.display = 'block';
+      box.innerHTML = `
+        <div class="yt-strip">
+          <div class="row" style="justify-content:space-between;">
+            <span style="font-weight:800;font-size:0.86rem;color:#fca5a5;">📺 Short YouTube Videos: ${escapeHtml(clean.slice(0, 55))}</span>
+            <span class="muted" style="font-size:0.72rem;">Zoski Learning • by Zoe Solis</span>
+          </div>
+          <div class="yt-grid">
+            ${cards.map(c => `
+              <a class="yt-card" href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                  <div class="yt-play">▶</div>
+                  <div style="min-width:0;">
+                    <div style="font-weight:700;font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.title)}</div>
+                    <div class="muted" style="font-size:0.74rem;">${escapeHtml(c.sub)}</div>
+                  </div>
+                </div>
+                <span class="tag-chip" style="flex:0 0 auto;">${escapeHtml(c.badge)}</span>
+              </a>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    function runZoskiVideoSearch() {
+      const q = document.getElementById('zoskiYtQuery').value.trim();
+      if (!q) return alert('Type a subject or topic to find short YouTube videos.');
+      renderShortYouTubeStrip(q, 'zoskiYtResults');
+    }
+
+    function openZoskiVideosFor(topic) {
+      document.getElementById('zoskiYtQuery').value = topic || '';
+      renderShortYouTubeStrip(topic, 'zoskiYtResults');
+      const el = document.getElementById('zoskiYtResults');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function setZoskiFilter(f) {
+      zoskiFilter = f;
+      document.querySelectorAll('[data-zfilter]').forEach(b => b.classList.toggle('active', b.dataset.zfilter === f));
+      renderZoskiTodos();
+    }
+
+    function addZoskiTask(prefill = null) {
+      const p = getActiveProfile();
+      const title = prefill ? prefill.title : document.getElementById('zoskiTaskTitle').value.trim();
+      const subject = prefill ? prefill.subject : (document.getElementById('zoskiTaskSubject').value.trim() || title);
+      const type = prefill ? prefill.type : document.getElementById('zoskiTaskType').value;
+      const dueDate = prefill ? prefill.dueDate : (document.getElementById('zoskiTaskDate').value || getTodayISO());
+      if (!title) return alert('Enter what needs to be learned, posted, or completed.');
+      state.zoskiTodos = Array.isArray(state.zoskiTodos) ? state.zoskiTodos : [];
+      state.zoskiTodos.push({
+        id: 'zt_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        profileId: p.id,
+        title,
+        subject,
+        type,
+        dueDate,
+        done: false,
+        createdAt: new Date().toISOString()
+      });
+      if (!prefill) {
+        document.getElementById('zoskiTaskTitle').value = '';
+        document.getElementById('zoskiTaskSubject').value = '';
+      }
+      saveState();
+      renderZoskiTodos();
+    }
+
+    function quickAddToZoski(type, rawTopic) {
+      const topic = String(rawTopic || '').trim().slice(0, 90);
+      if (!topic) return alert('Ask a question or enter a topic first.');
+      addZoskiTask({
+        title: type === 'learn' ? `Review lesson: ${topic}` : `Practice & master: ${topic}`,
+        subject: topic,
+        type,
+        dueDate: getTodayISO()
+      });
+      alert('Added to your Zoski Learning To-Do List for today!');
+    }
+
+    function toggleZoskiTask(id) {
+      const item = (state.zoskiTodos || []).find(t => t.id === id);
+      if (!item) return;
+      item.done = !item.done;
+      if (item.done) addXP(15);
+      saveState();
+      renderZoskiTodos();
+    }
+
+    function deleteZoskiTask(id) {
+      state.zoskiTodos = (state.zoskiTodos || []).filter(t => t.id !== id);
+      saveState();
+      renderZoskiTodos();
+    }
+
+    function redirectZoskiTask(id) {
+      const item = (state.zoskiTodos || []).find(t => t.id === id);
+      if (!item) return;
+      const subj = item.subject || item.title;
+      if (item.type === 'learn') {
+        switchTab('learn');
+        switchSub('learnSubBar', 'lsub-teach');
+        const inp = document.getElementById('teachTopicInput');
+        if (inp) { inp.value = subj; inp.focus(); }
+      } else if (item.type === 'post') {
+        switchTab('write');
+        switchSub('writeSubBar', 'wsub-essay');
+        const inp = document.getElementById('essayPrompt');
+        if (inp) { inp.value = `${item.title} (Topic: ${subj})`; inp.focus(); }
+      } else if (item.type === 'exam') {
+        switchTab('study');
+        switchSub('studySubBar', 'ssub-exam');
+        const inp = document.getElementById('examSourceText');
+        if (inp) { inp.value = subj; inp.focus(); }
+      } else {
+        switchTab('solve');
+        setOmniMode('solve');
+        const inp = document.getElementById('solveInput');
+        if (inp) { inp.value = item.title; inp.focus(); }
+      }
+    }
+
+    function renderZoskiTodos() {
+      const box = document.getElementById('zoskiTodoList');
+      const statsEl = document.getElementById('zoskiStats');
+      const dateInp = document.getElementById('zoskiTaskDate');
+      if (dateInp && !dateInp.value) dateInp.value = getTodayISO();
+      updateZoskiSyncBadge();
+      if (!box) return;
+
+      const p = getActiveProfile();
+      const today = getTodayISO();
+      const nowMs = new Date(today + 'T00:00:00').getTime();
+      const all = (state.zoskiTodos || []).filter(t => !t.profileId || t.profileId === p.id);
+
+      const dueTodayCount = all.filter(t => !t.done && t.dueDate <= today).length;
+      const doneCount = all.filter(t => t.done).length;
+      if (statsEl) statsEl.textContent = `${dueTodayCount} due today • ${doneCount} completed • ${all.length} total`;
+
+      const filtered = all.filter(t => {
+        if (zoskiFilter === 'all') return true;
+        const dMs = new Date((t.dueDate || today) + 'T00:00:00').getTime();
+        const diffDays = Math.round((dMs - nowMs) / 86400000);
+        if (zoskiFilter === 'today') return diffDays <= 0;
+        if (zoskiFilter === 'week') return diffDays <= 7;
+        if (zoskiFilter === 'month') return diffDays <= 31;
+        return true;
+      }).sort((a, b) => (a.done - b.done) || String(a.dueDate).localeCompare(String(b.dueDate)));
+
+      if (!filtered.length) {
+        box.innerHTML = `<div class="muted" style="padding:10px 0;">No tasks scheduled for this view yet. Add a task above or tap <strong>✨ AI Fill My Planner</strong> to schedule your week or month!</div>`;
+        return;
+      }
+
+      const typeLabel = { learn: '📖 Learn', solve: '📝 Complete', post: '📮 Post / Write', exam: '🎯 Exam / Review' };
+      box.innerHTML = filtered.map(t => {
+        const isOverdue = !t.done && t.dueDate < today;
+        const isToday = t.dueDate === today;
+        const dueClass = isOverdue ? 'overdue' : (isToday ? 'today' : '');
+        const dueText = isOverdue ? `OVERDUE (${t.dueDate})` : (isToday ? 'DUE TODAY' : t.dueDate);
+        return `
+          <div class="todo-item ${t.done ? 'done' : ''} ${isOverdue ? 'overdue' : ''}">
+            <div style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:210px;">
+              <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleZoskiTask('${t.id}')" style="width:20px;height:20px;margin-top:2px;cursor:pointer;" />
+              <div>
+                <div class="todo-title" style="font-weight:700;">${escapeHtml(t.title)}</div>
+                <div class="todo-meta">
+                  <span class="due-pill ${dueClass}">${escapeHtml(dueText)}</span>
+                  <span class="tag-chip">${typeLabel[t.type] || '📝 Task'}</span>
+                  <span>Subject: <strong>${escapeHtml(t.subject || '')}</strong></span>
+                </div>
+              </div>
+            </div>
+            <div class="row" style="gap:6px;">
+              <button class="btn primary" style="padding:6px 10px;font-size:0.76rem;" onclick="redirectZoskiTask('${t.id}')">🚀 Go Do It</button>
+              <button class="btn" style="padding:6px 10px;font-size:0.76rem;" onclick="openZoskiVideosFor('${escapeHtml(t.subject || t.title).replace(/'/g, '')}')">📺 &lt;4m Videos</button>
+              <button class="btn danger" style="padding:6px 9px;font-size:0.76rem;" onclick="deleteZoskiTask('${t.id}')">✕</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function aiGenerateZoskiPlan() {
+      const goal = document.getElementById('zoskiAiPlanInput').value.trim();
+      if (!goal) return alert('Describe your upcoming test, essay, or weekly/monthly school goals first.');
+      const btn = document.getElementById('zoskiAiPlanBtn');
+      btn.disabled = true; btn.textContent = 'Planning...';
+      try {
+        const today = getTodayISO();
+        const data = await callGemini({
+          prompt: `Today is ${today}. Create a realistic study/assignment to-do schedule for: "${goal}". Return ONLY a raw JSON array of 5 to 7 objects: [{"title":"Actionable task","subject":"Short subject/topic","type":"learn|solve|post|exam","dueDate":"YYYY-MM-DD"}]. Use dates starting from ${today} across the week or month. No markdown fences.`,
+          omniMode: 'flashcards',
+          tier: 'fast'
+        });
+        const items = JSON.parse(data.text.replace(/```json|```/gi, '').trim());
+        if (!Array.isArray(items) || !items.length) throw new Error('Could not parse schedule.');
+        items.forEach(it => {
+          addZoskiTask({
+            title: String(it.title || 'Study Task').slice(0, 120),
+            subject: String(it.subject || goal).slice(0, 80),
+            type: ['learn', 'solve', 'post', 'exam'].includes(it.type) ? it.type : 'learn',
+            dueDate: /^\d{4}-\d{2}-\d{2}$/.test(it.dueDate || '') ? it.dueDate : today
+          });
+        });
+        document.getElementById('zoskiAiPlanInput').value = '';
+        setZoskiFilter('month');
+        alert(`Added ${items.length} tasks to your Zoski Learning Planner!`);
+      } catch (err) {
+        alert('AI Planner error: ' + err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = '✨ AI Fill My Planner';
       }
     }
 
