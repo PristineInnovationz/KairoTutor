@@ -1,0 +1,18 @@
+{
+  "name": "Kairo Tutor \u2014 Guided Honor AI Teacher",
+  "short_name": "Kairo Tutor",
+  "description": "School-safe Honor-Locked AI Teacher, Guided Essay Coach, Research Compiler, Plagiarism Checker, Mock Exams & Firebase Sync.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#061318",
+  "theme_color": "#061318",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

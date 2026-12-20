@@ -1,0 +1,2281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#061318" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
+  <title>Kairo Tutor — Guided Honor AI Teacher, Essay Coach & Study Studio</title>
+
+  <!-- KaTeX 0.19.1 for textbook-grade math & science rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <!-- Mermaid 12.4.1 (Mind Maps & Diagrams) + PDF.js 6.5.438 (Client-Side PDF Extraction) -->
+  <script type="module">
+    try {
+      const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.esm.min.mjs');
+      mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'loose', themeVariables: { primaryColor: '#131f38', primaryTextColor: '#f1f5f9', primaryBorderColor: '#d4af37', lineColor: '#f3d06b', secondaryColor: '#0d1526', tertiaryColor: '#192847' } });
+      window.mermaid = mermaid;
+    } catch (e) { console.warn('Mermaid CDN unavailable:', e); }
+
+    try {
+      const pdfjsLib = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs';
+      window.pdfjsLib = pdfjsLib;
+    } catch (e) { console.warn('PDF.js CDN unavailable:', e); }
+  </script>
+
+  <style>
+    :root {
+      --bg: #061318;
+      --surface: #0b1d24;
+      --surface-2: #102a33;
+      --surface-3: #163742;
+      --border: rgba(16, 185, 129, 0.36);
+      --border-soft: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --gold: #10b981;
+      --gold-bright: #f3d06b;
+      --cyan: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #f87171;
+      --purple: #a78bfa;
+      --radius: 16px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      font-family: var(--font); min-height: 100vh; line-height: 1.55;
+    }
+    body.kid-mode { font-size: 17px; }
+    body.kid-mode .upper-only { display: none !important; }
+    body.kid-mode button, body.kid-mode .pill { min-height: 46px; font-size: 0.98rem; }
+    body.dyslexia-mode {
+      letter-spacing: 0.04em; word-spacing: 0.14em; line-height: 1.85;
+      font-family: Verdana, Arial, sans-serif;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 16px; background: rgba(6, 11, 22, 0.94); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.5px; color: var(--gold-bright); }
+    .brand-sub { font-size: 0.74rem; color: var(--muted); display: block; margin-top: -2px; }
+    .top-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+      border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      background: var(--surface-2); border: 1px solid var(--border-soft); color: var(--text);
+      cursor: pointer; transition: 0.15s ease;
+    }
+    .badge:hover { border-color: var(--gold); }
+    .badge.honor { border-color: var(--gold); color: var(--gold-bright); background: rgba(212,175,55,0.14); }
+    .badge.god { border-color: var(--cyan); color: #7dd3fc; background: rgba(56,189,248,0.16); box-shadow: 0 0 12px rgba(56,189,248,0.22); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+    /* Navigation */
+    .desktop-nav {
+      display: none; justify-content: center; gap: 8px; padding: 10px 16px;
+      background: var(--surface); border-bottom: 1px solid var(--border-soft);
+    }
+    .mobile-dock {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      background: rgba(13, 21, 38, 0.97); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .nav-btn {
+      background: transparent; border: none; color: var(--muted); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      padding: 6px 4px; border-radius: 12px; font-size: 0.72rem; font-weight: 700;
+    }
+    .nav-btn .ico { font-size: 1.18rem; }
+    .nav-btn.active { color: var(--gold-bright); background: rgba(212,175,55,0.14); }
+
+    @media (min-width: 820px) {
+      .desktop-nav { display: flex; }
+      .desktop-nav .nav-btn { flex-direction: row; gap: 8px; padding: 9px 18px; font-size: 0.9rem; }
+      .mobile-dock { display: none; }
+    }
+
+    /* Main Container */
+    main { max-width: 1060px; margin: 0 auto; padding: 16px 16px 106px; }
+    .tab { display: none; animation: fadeIn 0.2s ease; }
+    .tab.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards & Subtabs */
+    .card {
+      background: var(--surface); border: 1px solid var(--border-soft);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+    }
+    .card.gold { border-color: var(--border); }
+    .card-title {
+      font-size: 1.02rem; font-weight: 800; margin: 0 0 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+
+    .omni-bar, .subtab-bar {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .omni-bar::-webkit-scrollbar, .subtab-bar::-webkit-scrollbar { display: none; }
+    .pill {
+      flex: 0 0 auto; padding: 8px 14px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border-soft);
+      color: var(--text); font-size: 0.82rem; font-weight: 700; cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .pill:hover { border-color: var(--gold); }
+    .pill.active {
+      background: linear-gradient(135deg, rgba(212,175,55,0.28), rgba(243,208,107,0.12));
+      border-color: var(--gold-bright); color: var(--gold-bright);
+    }
+
+    /* Forms & Buttons */
+    textarea, input[type="text"], input[type="password"], input[type="number"], select {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border-soft); border-radius: 12px;
+      padding: 11px 13px; font-family: inherit; font-size: 0.94rem; outline: none;
+    }
+    textarea:focus, input:focus, select:focus { border-color: var(--gold); }
+    label.field-label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 680px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 15px; border-radius: 12px; border: 1px solid var(--border-soft);
+      background: var(--surface-2); color: var(--text); font-weight: 700;
+      font-size: 0.86rem; cursor: pointer; transition: 0.15s ease;
+    }
+    .btn:hover { border-color: var(--gold); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.primary { background: linear-gradient(135deg, var(--gold), var(--gold-bright)); color: #060b16; border: none; }
+    .btn.cyan { background: rgba(56,189,248,0.16); border-color: var(--cyan); color: #bae6fd; }
+    .btn.green { background: rgba(34,197,94,0.16); border-color: var(--green); color: #bbf7d0; }
+    .btn.purple { background: rgba(167,139,250,0.16); border-color: var(--purple); color: #ddd6fe; }
+    .btn.danger { background: rgba(248,113,113,0.14); border-color: var(--red); color: #fecaca; }
+
+    /* Collapsible Panels (Scratchpad, Grapher, Mermaid) */
+    .tool-panel {
+      display: none; margin-top: 12px; border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden; background: #0a1224;
+    }
+    .tool-panel.open { display: block; }
+    #scratchCanvas, #graphCanvas {
+      width: 100%; height: 260px; display: block; touch-action: none; background: #070d1c;
+    }
+    #scratchCanvas { cursor: crosshair; }
+
+    .snap-preview { display: none; margin-top: 10px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+    .snap-preview img { width: 100%; max-height: 260px; object-fit: contain; background: #000; display: block; }
+    .snap-meta {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      padding: 8px 12px; background: var(--surface-2); font-size: 0.78rem; color: var(--gold-bright);
+    }
+
+    /* Outputs, Steps, Slides, Diagrams, Exams */
+    .output-box {
+      background: #091020; border: 1px solid var(--border-soft); border-radius: 14px;
+      padding: 16px; margin-top: 12px; white-space: normal; word-break: break-word; line-height: 1.65;
+    }
+    .step-card {
+      background: var(--surface-2); border-left: 3px solid var(--gold);
+      border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; line-height: 1.6;
+    }
+    .step-card.god-step { border-left-color: var(--cyan); }
+    .error-card {
+      background: rgba(248,113,113,0.1); border: 1px solid var(--red);
+      border-radius: 12px; padding: 14px; margin-top: 12px; color: #fecaca;
+    }
+    .mermaid-box {
+      background: #070d1c; border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; margin-top: 12px; overflow-x: auto; text-align: center;
+    }
+    .mermaid-box svg { max-width: 100%; height: auto; }
+
+    .slide-card {
+      background: linear-gradient(145deg, #0f1b33, #091020);
+      border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 12px;
+    }
+    .slide-num { font-size: 0.72rem; font-weight: 800; letter-spacing: 1px; color: var(--gold-bright); text-transform: uppercase; }
+    .slide-notes { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border-soft); font-size: 0.84rem; color: var(--muted); }
+
+    .exam-q {
+      background: var(--surface-2); border: 1px solid var(--border-soft);
+      border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    }
+    .exam-opt {
+      display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; margin-top: 6px;
+      border-radius: 10px; background: #0a1224; border: 1px solid transparent; cursor: pointer;
+    }
+    .exam-opt:hover { border-color: var(--gold); }
+    .exam-opt.correct { border-color: var(--green); background: rgba(34,197,94,0.14); }
+    .exam-opt.wrong { border-color: var(--red); background: rgba(248,113,113,0.14); }
+
+    .source-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .source-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+      border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border);
+      color: var(--gold-bright); font-size: 0.78rem; font-weight: 600; text-decoration: none;
+    }
+    .meter-wrap { margin: 12px 0; }
+    .meter-track { width: 100%; height: 14px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border-soft); }
+    .meter-fill { height: 100%; width: 0%; transition: width 0.5s ease; background: linear-gradient(90deg, var(--red), var(--amber), var(--green)); }
+
+    .flashcard {
+      min-height: 185px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 22px; border-radius: 16px; cursor: pointer;
+      background: linear-gradient(145deg, var(--surface-2), #0a1224);
+      border: 1px solid var(--border); user-select: none;
+    }
+    .flashcard-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--gold-bright); margin-bottom: 10px; }
+    .flashcard-text { font-size: 1.12rem; font-weight: 700; }
+
+    .profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .profile-card { padding: 14px; border-radius: 14px; background: var(--surface-2); border: 2px solid transparent; cursor: pointer; text-align: center; }
+    .profile-card.active { border-color: var(--gold-bright); background: rgba(212,175,55,0.12); }
+    .tag-chip { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.73rem; background: rgba(212,175,55,0.14); color: var(--gold-bright); margin: 2px 3px 2px 0; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.74); z-index: 80; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+
+    .kid-voice-btn {
+      display: none; width: 100%; padding: 15px; margin-bottom: 12px;
+      border-radius: 16px; border: 2px solid var(--gold-bright);
+      background: linear-gradient(135deg, rgba(212,175,55,0.22), rgba(56,189,248,0.16));
+      color: var(--text); font-size: 1.08rem; font-weight: 800; cursor: pointer;
+    }
+    body.kid-mode .kid-voice-btn { display: flex; align-items: center; justify-content: center; gap: 10px; }
+
+    .subpanel { display: none; }
+    .subpanel.active { display: block; }
+
+    table.kairo-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.86rem; }
+    table.kairo-table th, table.kairo-table td { border: 1px solid var(--border-soft); padding: 8px 10px; text-align: left; vertical-align: top; }
+    table.kairo-table th { background: var(--surface-3); color: var(--gold-bright); }
+
+    .voice-ring {
+      width: 96px; height: 96px; border-radius: 50%; margin: 14px auto;
+      display: flex; align-items: center; justify-content: center; font-size: 2.2rem;
+      background: radial-gradient(circle, rgba(212,175,55,0.25), rgba(13,21,38,0.9));
+      border: 2px solid var(--gold); transition: 0.25s ease;
+    }
+    .voice-ring.listening { border-color: var(--cyan); box-shadow: 0 0 28px rgba(56,189,248,0.55); transform: scale(1.06); }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      .topbar, .desktop-nav, .mobile-dock, .omni-bar, .subtab-bar, button, input, select, textarea, .no-print { display: none !important; }
+      .card, .output-box, .step-card, .slide-card { background: #fff !important; color: #000 !important; border: 1px solid #ccc !important; }
+      main { max-width: 100%; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="60" height="60" rx="14" fill="#0b1d24" stroke="#10b981" stroke-width="2"/>
+        <path d="M32 9L50 16V34C50 44 32 54 32 54C32 54 14 44 14 34V16L32 9Z" fill="#102a33" stroke="#f3d06b" stroke-width="1.6"/>
+        <rect x="21" y="20" width="6.5" height="24" rx="2" fill="#10b981"/>
+        <polygon points="29,32 40,20 46,20 34,33" fill="#f3d06b"/>
+        <polygon points="29,31 35,30 46,44 39,44" fill="#10b981"/>
+      </svg>
+      <div>
+        <div class="brand-title">KAIRO TUTOR <span style="font-size:0.68rem;color:#10b981;">HONOR</span></div>
+        <span class="brand-sub" id="activeProfileLabel">Maya • 3-5</span>
+      </div>
+    </div>
+    <div class="top-controls">
+      <span class="badge honor" id="modeToggleBtn" title="Kairo Tutor is permanently locked to Honor Mode for real learning">🛡️ Honor Locked</span>
+      <button class="badge" id="apiStatusBadge" onclick="switchTab('hub')"><span class="dot" id="apiDot"></span><span id="apiText">Direct Gemini</span></button>
+    </div>
+  </header>
+
+  <nav class="desktop-nav" aria-label="Primary">
+    <button class="nav-btn active" data-tab="solve" onclick="switchTab('solve')"><span class="ico">📷</span>Solve & STEM</button>
+    <button class="nav-btn" data-tab="write" onclick="switchTab('write')"><span class="ico">✍️</span>Write & Research</button>
+    <button class="nav-btn" data-tab="learn" onclick="switchTab('learn')"><span class="ico">🎓</span>Teacher & Labs</button>
+    <button class="nav-btn" data-tab="study" onclick="switchTab('study')"><span class="ico">🎯</span>Exams & Study</button>
+    <button class="nav-btn" data-tab="hub" onclick="switchTab('hub')"><span class="ico">👤</span>Hub & Parent</button>
+  </nav>
+
+  <main>
+    <!-- ================================================================== -->
+    <!-- TAB 1: SOLVE, OMNI MODES, SCRATCHPAD, GRAPHING & MIND MAPS         -->
+    <!-- ================================================================== -->
+    <section id="tab-solve" class="tab active">
+      <button class="kid-voice-btn" onclick="startVoiceInput('solveInput')">🎙️ Tap to Ask Kairo Out Loud</button>
+
+      <div class="omni-bar" id="omniBar">
+        <button class="pill active" data-omni="solve" onclick="setOmniMode('solve')">⚡ SOLVE (Show Work)</button>
+        <button class="pill" data-omni="check" onclick="setOmniMode('check')">✅ CHECK Work</button>
+        <button class="pill" data-omni="notes" onclick="setOmniMode('notes')">📝 NOTES</button>
+        <button class="pill" data-omni="plan" onclick="setOmniMode('plan')">📅 PLAN</button>
+        <button class="pill" data-omni="beyond" onclick="setOmniMode('beyond')">🌍 BEYOND</button>
+        <button class="pill" data-omni="human" onclick="setOmniMode('human')">✨ HUMAN Edit</button>
+      </div>
+
+      <div class="card gold">
+        <div class="card-title">
+          <span id="omniTitle">⚡ Snap & Solve — Any Subject, K–PhD</span>
+          <span class="muted" id="xpBadge">0 XP</span>
+        </div>
+        <p class="muted" id="omniDesc" style="margin-top:0;">
+          <strong>Honor Mode</strong> guides step-by-step. <strong>God Mode</strong> (PIN: 1234) answers any K–PhD question with full shown work and textbook KaTeX math.
+        </p>
+
+        <textarea id="solveInput" rows="3" placeholder="Ask any question (Math, Physics, Chemistry, History, Coding, AP/College) or snap a photo..."></textarea>
+
+        <div class="row" style="margin-top:10px;">
+          <label class="btn" style="cursor:pointer;">
+            📷 Snap / Photo
+            <input type="file" id="snapFileInput" accept="image/*" capture="environment" style="display:none;" onchange="handleImageUpload(event)" />
+          </label>
+          <button class="btn" onclick="togglePanel('scratchpadWrap', initScratchpadResize)">✏️ Scratchpad</button>
+          <button class="btn upper-only" onclick="togglePanel('graphWrap', drawGraph)">📈 Graph f(x)</button>
+          <button class="btn" onclick="startVoiceInput('solveInput')">🎙️ Voice</button>
+          <select id="tierSelect" class="upper-only" style="width:auto; padding:9px 12px;">
+            <option value="standard">Hydrogen (Balanced)</option>
+            <option value="fast">Flash-Lite (Fastest)</option>
+            <option value="deep">Carbon (Deep Reasoning)</option>
+          </select>
+          <button class="btn primary" id="solveSubmitBtn" onclick="runOmniSolve()">Ask Kairo →</button>
+        </div>
+
+        <!-- Collapsible Work-It-Out Scratchpad -->
+        <div class="tool-panel" id="scratchpadWrap">
+          <canvas id="scratchCanvas"></canvas>
+          <div class="snap-meta">
+            <span>Write math steps or draw a diagram above</span>
+            <div class="row" style="gap:6px;">
+              <button class="btn" style="padding:5px 10px;font-size:0.75rem;" onclick="clearScratchpad()">Clear</button>
+              <button class="btn primary" style="padding:5px 10px;font-size:0.75rem;" onclick="attachScratchpad()">Attach to Kairo</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Interactive Graphing Calculator -->
+        <div class="tool-panel" id="graphWrap">
+          <div style="padding:10px 12px;background:var(--surface-2);border-bottom:1px solid var(--border-soft);">
+            <div class="grid-3">
+              <input type="text" id="fn1" value="x^2 - 4" placeholder="f1(x) e.g. x^2 - 4" oninput="drawGraph()" />
+              <input type="text" id="fn2" value="2*x - 1" placeholder="f2(x) e.g. sin(x)" oninput="drawGraph()" />
+              <div class="row" style="gap:6px;">
+                <button class="btn" style="padding:7px 10px;" onclick="zoomGraph(0.75)">➕ Zoom In</button>
+                <button class="btn" style="padding:7px 10px;" onclick="zoomGraph(1.35)">➖ Out</button>
+                <button class="btn" style="padding:7px 10px;" onclick="resetGraph()">Reset</button>
+              </div>
+            </div>
+          </div>
+          <canvas id="graphCanvas"></canvas>
+          <div class="snap-meta">
+            <span>Gold: f₁(x) • Cyan: f₂(x) — Supports sin, cos, tan, sqrt, abs, log, exp, pi, e, ^</span>
+            <span id="graphRangeLabel">Range: [-10, 10]</span>
+          </div>
+        </div>
+
+        <div class="snap-preview" id="snapPreview">
+          <img id="snapPreviewImg" alt="Compressed homework preview" />
+          <div class="snap-meta">
+            <span id="snapSizeInfo">Compressed JPEG ready</span>
+            <button class="btn danger" style="padding:4px 10px;font-size:0.75rem;" onclick="clearSnapImage()">Remove</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="solveError"></div>
+
+      <div class="card" id="solveResultCard" style="display:none;">
+        <div class="card-title">
+          <span id="solveResultHeader">Kairo Response</span>
+          <div class="row no-print">
+            <button class="btn purple" style="padding:6px 10px;font-size:0.78rem;" onclick="visualizeAsMindMap(lastResponseText, 'solveDiagramWrap')">🗺️ Visualize</button>
+            <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="speakText(lastResponseText)">🔊 Read</button>
+            <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="copyPlain(lastResponseText)">📋 Copy</button>
+            <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="saveToMistakeVault()">📌 Vault</button>
+          </div>
+        </div>
+
+        <div id="solveDiagramWrap" style="display:none;"></div>
+        <div id="stepRevealContainer"></div>
+        <div id="revealControls" class="row no-print" style="margin-top:10px;display:none;">
+          <button class="btn primary" onclick="revealNextStep()">👀 Reveal Next Step</button>
+          <button class="btn" onclick="revealAllSteps()">Show All Steps</button>
+        </div>
+
+        <!-- Multi-Turn Follow-up -->
+        <div class="no-print" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-soft);">
+          <div class="muted" style="margin-bottom:6px;">Follow up on this exact question (8-turn memory active):</div>
+          <div class="row">
+            <input type="text" id="followUpInput" placeholder="e.g., Explain Step 2 another way or check with a different number..." style="flex:1;" />
+            <button class="btn cyan" onclick="sendFollowUp()">Ask Follow-Up</button>
+          </div>
+        </div>
+
+        <!-- Proof of Work -->
+        <div class="no-print" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-soft);">
+          <div style="font-weight:700;color:var(--gold-bright);margin-bottom:6px;">🏅 Proof-of-Work Check (+30 Honor XP)</div>
+          <div class="row">
+            <input type="text" id="explainBackInput" placeholder="Explain in your own words how the answer works..." style="flex:1;" />
+            <button class="btn primary" onclick="verifyUnderstanding()">Verify</button>
+          </div>
+          <div id="verifyFeedback" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 2: WRITE, RESEARCH, PLAGIARISM, SLIDES, ADMISSIONS & LIT MATRIX-->
+    <!-- ================================================================== -->
+    <section id="tab-write" class="tab">
+      <div class="subtab-bar" id="writeSubBar">
+        <button class="pill active" data-sub="wsub-research" onclick="switchSub('writeSubBar', 'wsub-research')">🔬 Research & Citations</button>
+        <button class="pill" data-sub="wsub-essay" onclick="switchSub('writeSubBar', 'wsub-essay')">✍️ Essay Writer</button>
+        <button class="pill" data-sub="wsub-plagiarism" onclick="switchSub('writeSubBar', 'wsub-plagiarism')">🔍 Plagiarism Check</button>
+        <button class="pill" data-sub="wsub-slides" onclick="switchSub('writeSubBar', 'wsub-slides')">📊 Slide Deck Builder</button>
+        <button class="pill upper-only" data-sub="wsub-upper" onclick="switchSub('writeSubBar', 'wsub-upper')">🎓 Admissions & Lit Matrix</button>
+      </div>
+
+      <!-- 2A: RESEARCH COMPILER -->
+      <div id="wsub-research" class="subpanel active" data-group="writeSubBar">
+        <div class="card gold">
+          <div class="card-title">
+            <span>🔬 Research Paper Compiler (Live Web Grounding + Citations)</span>
+            <span class="tag-chip">Google Search Grounded</span>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">Research Topic or Thesis Question</label>
+              <input type="text" id="resTopic" placeholder="e.g., Effects of urban microgrids on Texas grid reliability" />
+            </div>
+            <div>
+              <label class="field-label">Citation Format</label>
+              <select id="resCiteStyle">
+                <option value="MLA 9">MLA 9th Edition</option>
+                <option value="APA 7">APA 7th Edition</option>
+                <option value="Chicago">Chicago Notes & Bibliography</option>
+                <option value="IEEE">IEEE</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label class="field-label">Target Sources</label>
+              <select id="resSourceCount">
+                <option value="5">5 Verified Sources</option>
+                <option value="8">8 Verified Sources</option>
+                <option value="10">10+ Deep Research Sources</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Focus / Angle (Optional)</label>
+              <input type="text" id="resAngle" placeholder="e.g., Peer-reviewed studies & 2024–2026 statistics" />
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px;">
+            <button class="btn primary" id="resRunBtn" onclick="compileResearch()">🔬 Compile Research & Citations</button>
+            <button class="btn cyan" id="sendToEssayBtn" style="display:none;" onclick="transferResearchToEssay()">→ Send to Essay Writer</button>
+            <button class="btn purple" id="sendResToSlidesBtn" style="display:none;" onclick="transferToSlides(lastResearchText, document.getElementById('resTopic').value)">📊 Turn Into Slides</button>
+          </div>
+        </div>
+        <div id="resError"></div>
+        <div class="card" id="resResultCard" style="display:none;">
+          <div class="card-title">
+            <span>📚 Compiled Research Dossier</span>
+            <div class="row no-print">
+              <button class="btn purple" style="padding:6px 10px;font-size:0.78rem;" onclick="visualizeAsMindMap(lastResearchText, 'resDiagramWrap')">🗺️ Mind Map</button>
+              <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="copyPlain(lastResearchText)">📋 Copy</button>
+              <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="downloadText(lastResearchText, 'kairo-research.txt')">⬇️ .TXT</button>
+              <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="window.print()">🖨️ PDF</button>
+            </div>
+          </div>
+          <div id="resDiagramWrap" style="display:none;"></div>
+          <div id="resSourcesChips" class="source-list"></div>
+          <div id="resOutput" class="output-box"></div>
+        </div>
+      </div>
+
+      <!-- 2B: UNIVERSAL ESSAY WRITER -->
+      <div id="wsub-essay" class="subpanel" data-group="writeSubBar">
+        <div class="card gold">
+          <div class="card-title">
+            <span>✍️ Universal Essay Writer</span>
+            <span class="muted" id="essayModeHint">Guided Essay Coach: Thesis, Blueprint, Model Hook &amp; HUMAN Polish</span>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label class="field-label">Essay Type</label>
+              <select id="essayType">
+                <option>Argumentative Essay</option>
+                <option>Research Paper</option>
+                <option>Analytical Essay</option>
+                <option>Expository Essay</option>
+                <option>Persuasive Essay</option>
+                <option>Compare & Contrast</option>
+                <option>Literary Analysis</option>
+                <option>Cause & Effect</option>
+                <option>Narrative Essay</option>
+                <option>Lab Report</option>
+                <option>AP / DBQ / LEQ Synthesis</option>
+                <option>Personal Statement</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Citation Style</label>
+              <select id="citationStyle">
+                <option value="MLA 9">MLA 9</option>
+                <option value="APA 7">APA 7</option>
+                <option value="Chicago">Chicago</option>
+                <option value="IEEE">IEEE</option>
+                <option value="None">None</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Target Length</label>
+              <select id="essayLength">
+                <option value="400-500 words (Short)">~500 words</option>
+                <option value="750-900 words (Standard)" selected>~800 words</option>
+                <option value="1200-1500 words (Extended)">~1,300 words</option>
+                <option value="2000+ words (Deep Paper)">2,000+ words</option>
+              </select>
+            </div>
+          </div>
+          <textarea id="essayPrompt" rows="5" style="margin-top:10px;" placeholder="Paste your assignment prompt, rubric, thesis, or compiled research notes..."></textarea>
+          <div class="row" style="margin-top:12px;">
+            <button class="btn primary" id="essayRunBtn" onclick="runEssayStudio('essay')">✍️ Write Essay / Blueprint</button>
+            <button class="btn cyan" onclick="runEssayStudio('thesis')">💡 Build Thesis</button>
+            <button class="btn" onclick="runEssayStudio('human')">✨ HUMAN Polish</button>
+            <button class="btn green" onclick="sendEssayToPlagiarism()">🔍 Check Originality</button>
+            <button class="btn purple" onclick="transferToSlides(lastEssayText || document.getElementById('essayPrompt').value, document.getElementById('essayType').value)">📊 Turn Into Slides</button>
+          </div>
+        </div>
+        <div id="essayError"></div>
+        <div class="card" id="essayResultCard" style="display:none;">
+          <div class="card-title">
+            <span id="essayResultTitle">Essay Output</span>
+            <div class="row no-print">
+              <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="copyPlain(lastEssayText)">📋 Copy</button>
+              <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="downloadText(lastEssayText, 'kairo-essay.txt')">⬇️ .TXT</button>
+              <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="window.print()">🖨️ PDF</button>
+            </div>
+          </div>
+          <div id="essaySourcesChips" class="source-list"></div>
+          <div id="essayOutput" class="output-box"></div>
+        </div>
+      </div>
+
+      <!-- 2C: PLAGIARISM CHECKER -->
+      <div id="wsub-plagiarism" class="subpanel" data-group="writeSubBar">
+        <div class="card gold">
+          <div class="card-title">
+            <span>🔍 Plagiarism & Originality Checker (Live Web Verification)</span>
+            <span class="tag-chip">Any Draft or Essay</span>
+          </div>
+          <textarea id="plagInput" rows="6" placeholder="Paste any essay, paragraph, or research draft to scan for originality and missing citations..."></textarea>
+          <div class="row" style="margin-top:12px;">
+            <button class="btn primary" id="plagRunBtn" onclick="runPlagiarismCheck()">🔍 Run Originality Check</button>
+            <button class="btn cyan" id="plagFixBtn" style="display:none;" onclick="rewriteFlaggedWork()">🛠️ Rewrite & Cite Safely</button>
+          </div>
+        </div>
+        <div id="plagError"></div>
+        <div class="card" id="plagResultCard" style="display:none;">
+          <div class="card-title">
+            <span>📊 Originality & Citation Audit</span>
+            <span id="plagScoreBadge" class="tag-chip">Scanning...</span>
+          </div>
+          <div class="meter-wrap"><div class="meter-track"><div class="meter-fill" id="plagMeterFill"></div></div></div>
+          <div id="plagSourcesChips" class="source-list"></div>
+          <div id="plagOutput" class="output-box"></div>
+        </div>
+      </div>
+
+      <!-- 2D: 1-CLICK PRESENTATION & SLIDE DECK BUILDER -->
+      <div id="wsub-slides" class="subpanel" data-group="writeSubBar">
+        <div class="card gold">
+          <div class="card-title">📊 1-Click Presentation & Slide Deck Builder</div>
+          <p class="muted" style="margin-top:0;">Turn any topic, research paper, or essay into a clean slide-by-slide deck with visual cues and speaker notes.</p>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">Presentation Topic / Title</label>
+              <input type="text" id="slideTopic" placeholder="e.g., Renewable Microgrids in Texas" />
+            </div>
+            <div>
+              <label class="field-label">Slide Count</label>
+              <select id="slideCount">
+                <option value="6">6 Slides (Quick 3-Min Talk)</option>
+                <option value="8" selected>8 Slides (Standard Class Deck)</option>
+                <option value="12">12 Slides (College Seminar / Capstone)</option>
+              </select>
+            </div>
+          </div>
+          <textarea id="slideNotesInput" rows="4" style="margin-top:10px;" placeholder="Optional: Paste your essay, research notes, or key points to convert into slides..."></textarea>
+          <div class="row" style="margin-top:12px;">
+            <button class="btn primary" id="slideRunBtn" onclick="buildSlideDeck()">📊 Build Slide Deck</button>
+            <button class="btn" id="slideExportBtn" style="display:none;" onclick="downloadText(lastSlidesMarkdown, 'kairo-slides.md')">⬇️ Export Markdown</button>
+            <button class="btn" id="slidePrintBtn" style="display:none;" onclick="window.print()">🖨️ Print Handout</button>
+          </div>
+        </div>
+        <div id="slidesContainer"></div>
+      </div>
+
+      <!-- 2E: ADMISSIONS STUDIO & LITERATURE REVIEW / CASE-STUDY MATRIX -->
+      <div id="wsub-upper" class="subpanel" data-group="writeSubBar">
+        <div class="grid-2">
+          <div class="card gold">
+            <div class="card-title">🎓 College Admissions & Scholarship Studio</div>
+            <p class="muted" style="margin-top:0;">Critiques Common App statements, supplemental essays, scholarship prompts, and Brag Sheets for authenticity and admissions impact.</p>
+            <select id="admType" style="margin-bottom:8px;">
+              <option>Common App Personal Statement (650 words)</option>
+              <option>Why This College Supplemental Essay</option>
+              <option>Scholarship Essay</option>
+              <option>Student Brag Sheet / Activities List</option>
+              <option>Grad School Statement of Purpose</option>
+            </select>
+            <textarea id="admInput" rows="5" placeholder="Paste your admissions prompt + draft or bullet points of your story/achievements..."></textarea>
+            <button class="btn primary" style="margin-top:10px;" onclick="runAdmissionsStudio()">🎓 Critique & Elevate Essay</button>
+            <div id="admOutput" class="output-box" style="display:none;"></div>
+          </div>
+
+          <div class="card gold">
+            <div class="card-title">📑 Literature Review & Case-Study Matrix</div>
+            <p class="muted" style="margin-top:0;">Compare 2–5 research papers, medical cases, business studies, or legal briefs side-by-side (Methodology, Findings, Limitations, Research Gaps).</p>
+            <select id="litDomain" style="margin-bottom:8px;">
+              <option>Academic Research Papers</option>
+              <option>Nursing / Clinical Case Studies</option>
+              <option>Law / Legal Precedent Briefs</option>
+              <option>Business / Finance Case Studies</option>
+            </select>
+            <textarea id="litInput" rows="5" placeholder="Paste titles, abstracts, or summaries of the papers/cases you want compared in a matrix..."></textarea>
+            <button class="btn cyan" style="margin-top:10px;" onclick="runLitMatrix()">📑 Build Comparison Matrix</button>
+            <div id="litOutput" class="output-box" style="display:none;overflow-x:auto;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 3: AI TEACHER, CLASS BINDER, LECTURE CAPTURE & CODE/ORAL LAB   -->
+    <!-- ================================================================== -->
+    <section id="tab-learn" class="tab">
+      <div class="subtab-bar" id="learnSubBar">
+        <button class="pill active" data-sub="lsub-teach" onclick="switchSub('learnSubBar', 'lsub-teach')">👨‍🏫 Teach Me This</button>
+        <button class="pill upper-only" data-sub="lsub-binder" onclick="switchSub('learnSubBar', 'lsub-binder')">📚 Class Binder (PDF/Notes)</button>
+        <button class="pill upper-only" data-sub="lsub-lecture" onclick="switchSub('learnSubBar', 'lsub-lecture')">🎙️ Live Lecture Capture</button>
+        <button class="pill upper-only" data-sub="lsub-codelab" onclick="switchSub('learnSubBar', 'lsub-codelab')">💻 Code/Lab & 🎤 Oral Defense</button>
+      </div>
+
+      <!-- 3A: 3-STAGE AI TEACHER -->
+      <div id="lsub-teach" class="subpanel active" data-group="learnSubBar">
+        <div class="card gold">
+          <div class="card-title">🎓 "Teach Me This" — 3-Stage AI Teacher</div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">Subject</label>
+              <select id="subjectSelect"></select>
+            </div>
+            <div>
+              <label class="field-label">Specific Topic</label>
+              <input type="text" id="teachTopicInput" placeholder="e.g., Fractions, Derivatives, Cellular Respiration, Macroeconomics..." />
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px;">
+            <button class="btn primary" onclick="runTeachStage(1)">1️⃣ Mini-Lesson</button>
+            <button class="btn cyan" onclick="runTeachStage(2)">2️⃣ Worked Example</button>
+            <button class="btn" onclick="runTeachStage(3)">3️⃣ Your Turn (+40 XP)</button>
+          </div>
+        </div>
+        <div class="card" id="teachOutputCard" style="display:none;">
+          <div class="card-title">
+            <span id="teachStageTitle">Mini-Lesson</span>
+            <div class="row no-print">
+              <button class="btn purple" style="padding:6px 10px;font-size:0.78rem;" onclick="visualizeAsMindMap(document.getElementById('teachOutput').innerText, 'teachDiagramWrap')">🗺️ Visualize</button>
+              <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="speakText(document.getElementById('teachOutput').innerText)">🔊 Read</button>
+            </div>
+          </div>
+          <div id="teachDiagramWrap" style="display:none;"></div>
+          <div id="teachOutput" class="output-box" style="margin-top:0;"></div>
+          <div id="teachPracticeBox" class="no-print" style="display:none;margin-top:12px;">
+            <div class="row">
+              <input type="text" id="teachAttemptInput" placeholder="Type your answer to Kairo's practice problem..." style="flex:1;" />
+              <button class="btn primary" onclick="submitTeachAttempt()">Check My Answer</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3B: CLASS BINDER (SOURCE-GROUNDED NOTEBOOK) -->
+      <div id="lsub-binder" class="subpanel" data-group="learnSubBar">
+        <div class="card gold">
+          <div class="card-title">
+            <span>📚 Class Binder — Source-Grounded Professor Notebook</span>
+            <span class="tag-chip" id="binderCountBadge">0 Binders Saved</span>
+          </div>
+          <p class="muted" style="margin-top:0;">Upload your professor's PDF syllabus, lecture slides, or reading packet (extracted privately in your browser) so Kairo answers strictly from <em>your class material</em>.</p>
+          <div class="grid-2">
+            <input type="text" id="binderName" placeholder="Course Name (e.g., BIO 201 — Cell Biology)" />
+            <label class="btn cyan" style="cursor:pointer;">
+              📄 Upload PDF Syllabus / Reading
+              <input type="file" id="binderPdfInput" accept=".pdf,.txt" style="display:none;" onchange="extractPdfInto(event, 'binderContent', 'binderPdfStatus')" />
+            </label>
+          </div>
+          <div class="muted" id="binderPdfStatus" style="margin-top:6px;"></div>
+          <textarea id="binderContent" rows="5" style="margin-top:8px;" placeholder="Extracted PDF text appears here—or paste lecture slides/notes directly..."></textarea>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn primary" onclick="saveClassBinder()">💾 Save to Class Binder</button>
+            <select id="savedBinderSelect" style="flex:1;min-width:180px;" onchange="loadSelectedBinder()">
+              <option value="">— Select Saved Class Binder —</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">💬 Ask Your Class Binder</div>
+          <div class="row">
+            <input type="text" id="binderQuery" placeholder="Ask anything strictly grounded in this course's PDF/notes..." style="flex:1;" />
+            <button class="btn primary" onclick="askClassBinder()">Ask Binder →</button>
+            <button class="btn purple" onclick="sendBinderToExam()">🎯 Make Mock Exam</button>
+          </div>
+          <div id="binderAnswer" class="output-box" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- 3C: LIVE LECTURE CAPTURE -> STUDY PACK -->
+      <div id="lsub-lecture" class="subpanel" data-group="learnSubBar">
+        <div class="card gold">
+          <div class="card-title">
+            <span>🎙️ Live Lecture Capture → Instant Study Pack</span>
+            <span class="tag-chip" id="lecStatusBadge">Idle</span>
+          </div>
+          <p class="muted" style="margin-top:0;">Record a live class lecture via Speech-to-Text OR paste a YouTube/Zoom transcript. One tap builds structured notes, key formulas, flashcards, and a 5-question check.</p>
+          <div class="row" style="margin-bottom:10px;">
+            <button class="btn primary" id="lecRecBtn" onclick="toggleLectureCapture()">🎙️ Start Live Capture</button>
+            <button class="btn" onclick="document.getElementById('lectureTranscript').value=''">Clear</button>
+            <button class="btn cyan" id="lecPackBtn" onclick="generateLecturePack()">⚡ Build Study Pack</button>
+          </div>
+          <textarea id="lectureTranscript" rows="6" placeholder="Live captured speech appears here—or paste a YouTube / Zoom lecture transcript..."></textarea>
+        </div>
+        <div class="card" id="lecturePackCard" style="display:none;">
+          <div class="card-title">
+            <span>📦 Instant Lecture Study Pack</span>
+            <div class="row no-print">
+              <button class="btn purple" style="padding:6px 10px;font-size:0.78rem;" onclick="visualizeAsMindMap(lastLecturePack, 'lecDiagramWrap')">🗺️ Mind Map</button>
+              <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="downloadText(lastLecturePack, 'kairo-lecture-pack.txt')">⬇️ .TXT</button>
+            </div>
+          </div>
+          <div id="lecDiagramWrap" style="display:none;"></div>
+          <div id="lecturePackOutput" class="output-box"></div>
+        </div>
+      </div>
+
+      <!-- 3D: CODING/STEM LAB DEBUGGER + PROFESSOR ORAL DEFENSE -->
+      <div id="lsub-codelab" class="subpanel" data-group="learnSubBar">
+        <div class="grid-2">
+          <div class="card gold">
+            <div class="card-title">💻 Code & STEM Lab Debugger</div>
+            <select id="codeLabTask" style="margin-bottom:8px;">
+              <option value="debug">Debug Code Line-by-Line + Big-O Complexity</option>
+              <option value="explain">Explain Algorithm & Trace Variables</option>
+              <option value="proof">Verify Formal Math / Logic Proof</option>
+              <option value="labreport">Format STEM Lab Report (Hypothesis → Error Analysis)</option>
+            </select>
+            <textarea id="codeLabInput" rows="7" style="font-family:monospace;font-size:0.86rem;" placeholder="Paste Python, Java, C++, SQL, math proof, or raw lab measurements..."></textarea>
+            <button class="btn primary" style="margin-top:10px;" onclick="runCodeLab()">💻 Analyze & Debug</button>
+            <div id="codeLabOutput" class="output-box" style="display:none;"></div>
+          </div>
+
+          <div class="card gold">
+            <div class="card-title">🎤 Professor Oral Defense & Debate Simulator</div>
+            <p class="muted" style="margin-top:0;">Enter your presentation topic or thesis. Kairo plays a tough-but-fair professor asking pointed follow-up questions to sharpen your defense.</p>
+            <input type="text" id="oralTopic" placeholder="Thesis, Capstone, or Debate Topic..." />
+            <div class="row" style="margin-top:8px;">
+              <button class="btn primary" onclick="startOralDefense()">🎓 Start Defense</button>
+              <button class="btn" onclick="startVoiceInput('oralReply')">🎙️ Speak Answer</button>
+            </div>
+            <div id="oralTranscript" class="output-box" style="display:none;max-height:260px;overflow-y:auto;"></div>
+            <div id="oralReplyBox" style="display:none;margin-top:10px;">
+              <div class="row">
+                <input type="text" id="oralReply" placeholder="Defend your argument..." style="flex:1;" onkeydown="if(event.key==='Enter') sendOralReply()" />
+                <button class="btn cyan" onclick="sendOralReply()">Defend →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 4: EXAMS, AP/SAT RUBRIC, VOICE QUIZ, BLURTING & FLASHCARDS     -->
+    <!-- ================================================================== -->
+    <section id="tab-study" class="tab">
+      <div class="subtab-bar" id="studySubBar">
+        <button class="pill active" data-sub="ssub-exam" onclick="switchSub('studySubBar', 'ssub-exam')">🎯 PDF Mock Exam & AP/SAT Rubric</button>
+        <button class="pill" data-sub="ssub-voicequiz" onclick="switchSub('studySubBar', 'ssub-voicequiz')">🎧 Hands-Free Voice Quiz</button>
+        <button class="pill" data-sub="ssub-blurt" onclick="switchSub('studySubBar', 'ssub-blurt')">⚡ Blurting Sprint</button>
+        <button class="pill" data-sub="ssub-cards" onclick="switchSub('studySubBar', 'ssub-cards')">🃏 Flashcards & Vault</button>
+      </div>
+
+      <!-- 4A: MOCK EXAM SIMULATOR + TRAP DECODER + AP/SAT RUBRIC GRADER -->
+      <div id="ssub-exam" class="subpanel active" data-group="studySubBar">
+        <div class="card gold">
+          <div class="card-title">
+            <span>🎯 PDF / Topic Mock Exam Simulator + "Trap Answer" Decoder</span>
+            <span id="examTimerBadge" class="tag-chip">Untimed</span>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label class="field-label">Exam Format</label>
+              <select id="examStyle">
+                <option value="Class Unit Test">Class Unit Test</option>
+                <option value="AP Exam (College Board Style)">AP Exam Style</option>
+                <option value="SAT / ACT Standardized Test">SAT / ACT Style</option>
+                <option value="Texas STAAR Assessment">STAAR Assessment</option>
+                <option value="College Midterm / Final">College Midterm / Final</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Questions</label>
+              <select id="examQCount">
+                <option value="5" selected>5 Questions (Quick Drill)</option>
+                <option value="8">8 Questions (Full Quiz)</option>
+                <option value="10">10 Questions (Mini Exam)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Upload Teacher PDF Study Guide (Optional)</label>
+              <label class="btn cyan" style="width:100%;cursor:pointer;">
+                📄 Load PDF Packet
+                <input type="file" accept=".pdf,.txt" style="display:none;" onchange="extractPdfInto(event, 'examSourceText', 'examPdfStatus')" />
+              </label>
+            </div>
+          </div>
+          <div class="muted" id="examPdfStatus" style="margin-top:6px;"></div>
+          <textarea id="examSourceText" rows="3" style="margin-top:8px;" placeholder="Enter a topic (e.g., AP US History Period 5, Organic Chem Alkenes) OR upload a teacher PDF review packet above..."></textarea>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn primary" id="examGenBtn" onclick="generateMockExam()">🎯 Generate Mock Exam</button>
+          </div>
+        </div>
+
+        <div class="card" id="examActiveCard" style="display:none;">
+          <div class="card-title">
+            <span id="examTitleHeader">Mock Exam</span>
+            <span id="examScoreSummary" class="tag-chip">In Progress</span>
+          </div>
+          <div id="examQuestionsContainer"></div>
+          <button class="btn primary" id="examSubmitBtn" onclick="gradeMockExam()">✅ Submit & Decode Trap Answers</button>
+        </div>
+
+        <!-- AP / SAT / ACT Official Rubric Grader -->
+        <div class="card upper-only">
+          <div class="card-title">📏 Rubric-Exact AP / SAT / ACT Grader</div>
+          <p class="muted" style="margin-top:0;">Paste an AP FRQ, DBQ, LEQ, or SAT/ACT essay to get an official rubric score breakdown (Thesis, Contextualization, Evidence, Complexity) and the exact sentence needed to earn the next point.</p>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <select id="rubricExamType">
+              <option>AP History DBQ (0–7 Official Rubric)</option>
+              <option>AP History LEQ (0–6 Official Rubric)</option>
+              <option>AP English Lang / Lit FRQ (0–6 Rubric)</option>
+              <option>AP STEM FRQ (Point-by-Point Rubric)</option>
+              <option>SAT / ACT Writing & Analysis Rubric</option>
+            </select>
+            <input type="text" id="rubricPrompt" placeholder="Original FRQ / Essay prompt (optional)" />
+          </div>
+          <textarea id="rubricSubmission" rows="4" placeholder="Paste your written FRQ, DBQ, or essay response here..."></textarea>
+          <button class="btn cyan" style="margin-top:10px;" onclick="runRubricGrader()">📏 Grade on Official Rubric</button>
+          <div id="rubricOutput" class="output-box" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- 4B: HANDS-FREE VOICE QUIZ (EARBUD MODE) -->
+      <div id="ssub-voicequiz" class="subpanel" data-group="studySubBar">
+        <div class="card gold" style="text-align:center;">
+          <div class="card-title" style="justify-content:center;">🎧 Hands-Free "Walk to Class" Voice Quiz</div>
+          <p class="muted">Kairo asks a question aloud, listens for your spoken answer, gives instant feedback, and moves automatically to the next question.</p>
+          <input type="text" id="vqTopic" placeholder="Topic to quiz aloud (e.g., Biology Mitosis, Spanish Vocab, US Presidents)..." style="max-width:520px;margin:0 auto 12px;" />
+          <div class="voice-ring" id="vqRing">🎧</div>
+          <div id="vqStatus" style="font-weight:700;color:var(--gold-bright);margin-bottom:10px;">Ready for Earbud Mode</div>
+          <div class="row" style="justify-content:center;">
+            <button class="btn primary" id="vqStartBtn" onclick="startVoiceQuiz()">▶️ Start Hands-Free Quiz</button>
+            <button class="btn danger" id="vqStopBtn" style="display:none;" onclick="stopVoiceQuiz()">⏹ Stop Quiz</button>
+          </div>
+          <div id="vqLog" class="output-box" style="display:none;text-align:left;max-height:260px;overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- 4C: BLURTING MEMORY SPRINT -->
+      <div id="ssub-blurt" class="subpanel" data-group="studySubBar">
+        <div class="card gold">
+          <div class="card-title">
+            <span>⚡ "Blurting" Memory Sprint (3-Minute Active Recall)</span>
+            <span id="blurtTimer" style="font-size:1.3rem;color:var(--gold-bright);">03:00</span>
+          </div>
+          <p class="muted" style="margin-top:0;">Pick a topic, start the 3-minute timer, and brain-dump <em>everything</em> you remember without looking at notes. Kairo highlights what you nailed and reveals the exact gaps.</p>
+          <div class="row" style="margin-bottom:10px;">
+            <input type="text" id="blurtTopic" placeholder="Topic (e.g., Photosynthesis, World War II Causes, Calculus Derivatives)" style="flex:1;" />
+            <button class="btn primary" onclick="startBlurtTimer()">⏱️ Start 3:00 Sprint</button>
+            <button class="btn" onclick="startVoiceInput('blurtText')">🎙️ Speak Brain Dump</button>
+          </div>
+          <textarea id="blurtText" rows="6" placeholder="Write or speak everything you remember off the top of your head..."></textarea>
+          <button class="btn green" style="margin-top:10px;" id="blurtGradeBtn" onclick="gradeBlurting()">⚡ Grade My Brain Dump (+35 XP)</button>
+          <div id="blurtResult" class="output-box" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- 4D: FLASHCARDS, FOCUS RING & MISTAKE VAULT -->
+      <div id="ssub-cards" class="subpanel" data-group="studySubBar">
+        <div class="grid-2">
+          <div class="card gold">
+            <div class="card-title">🃏 AI Flashcards & Commute Audio</div>
+            <input type="text" id="fcTopicInput" placeholder="Topic or paste class notes for flashcards..." />
+            <div class="row" style="margin-top:10px;">
+              <button class="btn primary" onclick="generateFlashcards()">Generate 5 Cards</button>
+              <button class="btn" onclick="startCommutePodcast()">🎧 Commute Audio</button>
+            </div>
+            <div style="margin-top:12px;">
+              <div class="flashcard" onclick="flipCard()">
+                <div class="flashcard-label" id="fcLabel">Tap Generate to Start</div>
+                <div class="flashcard-text" id="fcText">Create flashcards on any K–PhD topic powered by Gemini Flash-Lite.</div>
+              </div>
+              <div class="row" style="justify-content:center;margin-top:10px;">
+                <button class="btn" onclick="prevCard()">← Prev</button>
+                <button class="btn primary" onclick="nextCard()">Next → (+10 XP)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">⏱️ Focus Ring & Mistake Vault</div>
+            <div style="text-align:center;padding:8px 0;">
+              <div id="timerDisplay" style="font-size:2.4rem;font-weight:800;color:var(--gold-bright);">25:00</div>
+              <div class="row" style="justify-content:center;margin-top:8px;">
+                <button class="btn primary" onclick="toggleTimer()">Start / Pause</button>
+                <button class="btn" onclick="resetTimer()">Reset</button>
+              </div>
+            </div>
+            <hr style="border:0;border-top:1px solid var(--border-soft);margin:14px 0;" />
+            <div class="card-title" style="margin-bottom:6px;">📌 Mistake Vault (1d • 3d • 7d Spaced Review)</div>
+            <div id="vaultList" class="muted">No saved items yet. Tap 📌 Vault on any problem to schedule review.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 5: HUB, PROFILES, ACCESSIBILITY, API & PARENT                  -->
+    <!-- ================================================================== -->
+    <section id="tab-hub" class="tab">
+      <div class="card gold">
+        <div class="card-title">👨‍👩‍👧‍👦 Learner Profiles (Auto Kid Mode vs. High School / College Studio)</div>
+        <div class="profile-grid" id="profileGrid"></div>
+        <div class="grid-2" style="margin-top:12px;">
+          <input type="text" id="newProfName" placeholder="New learner name" />
+          <select id="newProfGrade">
+            <option value="K-2">Grades K-2 (Kid Mode)</option>
+            <option value="3-5">Grades 3-5 (Kid Mode)</option>
+            <option value="6-8">Grades 6-8 (Middle School)</option>
+            <option value="9-12">Grades 9-12 / AP & SAT</option>
+            <option value="College">College / Undergrad</option>
+            <option value="Grad/PhD">Grad / PhD / Adult</option>
+          </select>
+        </div>
+        <input type="text" id="newProfInterests" style="margin-top:8px;" placeholder="Favorite interests (e.g., Basketball, Gaming, Music, Cooking)" />
+        <button class="btn primary" style="margin-top:10px;" onclick="addProfile()">+ Add Learner Profile</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔌 Live Gemini API Connection (Zero Demo Mode)</div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Connection Mode</label>
+            <select id="connMode" onchange="saveConnectionSettings()">
+              <option value="direct">Direct Google AI Studio Key [GitHub Pages]</option>
+              <option value="proxy">Vercel Backend Proxy (/api/gemini)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Gemini API Key (Saved locally in browser only)</label>
+            <input type="password" id="directApiKey" placeholder="AIzaSy..." onchange="saveConnectionSettings()" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn cyan" onclick="testGeminiConnection()">🔌 Test Live Connection</button>
+          <span class="muted" id="connTestResult">Ready</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">♿ Accessibility & Bilingual Helper</div>
+          <div class="row" style="margin-bottom:10px;">
+            <button class="btn" id="dyslexiaBtn" onclick="toggleDyslexia()">📖 Dyslexia-Friendly Spacing: Off</button>
+          </div>
+          <label class="field-label">Bilingual / ESL Side-by-Side Support</label>
+          <select id="bilingualLang" onchange="saveAccessibility()">
+            <option value="">English Only</option>
+            <option value="Spanish">English + Spanish (Español)</option>
+            <option value="French">English + French (Français)</option>
+            <option value="Mandarin Chinese">English + Chinese (中文)</option>
+            <option value="Vietnamese">English + Vietnamese (Tiếng Việt)</option>
+            <option value="Arabic">English + Arabic (العربية)</option>
+          </select>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🛡️ 30-Second Parent Briefing & Proof-of-Work</div>
+          <p class="muted" style="margin-top:0;">Summarizes recent verified learning in plain English and exports Proof-of-Work receipts.</p>
+          <div class="row">
+            <button class="btn primary" onclick="generateParentBriefing()">📋 Parent Briefing</button>
+            <button class="btn" onclick="exportProofOfWork()">📄 Export Proof-of-Work</button>
+          </div>
+          <div id="parentBriefOutput" class="output-box" style="display:none;"></div>
+        </div>
+      </div>
+
+      <div class="card gold">
+        <div class="card-title">
+          <span>🔥 Firebase Google Sign-In &amp; Auto-Sync</span>
+          <span class="tag-chip" id="fbAuthBadge">Not Connected</span>
+        </div>
+        <p class="muted" style="margin-top:0;">Syncs all profiles, XP, Class Binders, Proof-of-Work logs, and Mistake Vault automatically across your phone and PC using Firebase Auth + Cloud Firestore.</p>
+        <label class="field-label">Paste your <code>firebaseConfig</code> object from Firebase Console</label>
+        <textarea id="fbConfigInput" rows="4" style="font-family:monospace;font-size:0.82rem;" placeholder='{ "apiKey": "AIza...", "authDomain": "your-app.firebaseapp.com", "projectId": "your-app", "appId": "1:..." }'></textarea>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn primary" onclick="saveAndInitFirebase()">🔌 Connect Firebase</button>
+          <button class="btn cyan" id="fbSignInBtn" style="display:none;" onclick="kairoGoogleLogin()">🔐 Sign in with Google</button>
+          <button class="btn danger" id="fbSignOutBtn" style="display:none;" onclick="kairoGoogleLogout()">Sign Out</button>
+        </div>
+        <div class="row" id="fbSyncControls" style="margin-top:10px;display:none;">
+          <button class="btn" onclick="pushToFirebase(false)">⬆️ Push Now</button>
+          <button class="btn" onclick="pullFromFirebase()">⬇️ Pull Now</button>
+          <label class="badge" style="cursor:pointer;">
+            <input type="checkbox" id="fbAutoSyncToggle" checked onchange="toggleFbAutoSync()" style="width:auto;margin:0;" />
+            Auto-Sync on Save
+          </label>
+        </div>
+        <div class="muted" id="fbStatus" style="margin-top:8px;">Paste your Firebase config above and click Connect Firebase.</div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="mobile-dock" aria-label="Mobile Navigation">
+    <button class="nav-btn active" data-tab="solve" onclick="switchTab('solve')"><span class="ico">📷</span>Solve</button>
+    <button class="nav-btn" data-tab="write" onclick="switchTab('write')"><span class="ico">✍️</span>Write</button>
+    <button class="nav-btn" data-tab="learn" onclick="switchTab('learn')"><span class="ico">🎓</span>Labs</button>
+    <button class="nav-btn" data-tab="study" onclick="switchTab('study')"><span class="ico">🎯</span>Exams</button>
+    <button class="nav-btn" data-tab="hub" onclick="switchTab('hub')"><span class="ico">👤</span>Hub</button>
+  </nav>
+
+  <!-- Parent PIN Modal -->
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal">
+      <div class="card-title">🔒 Parent PIN Required</div>
+      <p class="muted">Enter Parent PIN to unlock <strong>God Mode</strong> (full answers, full shown work, and complete essays). Default PIN: <strong>1234</strong>.</p>
+      <input type="password" id="pinInput" inputmode="numeric" maxlength="6" placeholder="1234" onkeydown="if(event.key==='Enter') confirmPin()" />
+      <div class="row" style="margin-top:12px;justify-content:flex-end;">
+        <button class="btn" onclick="closePinModal()">Cancel</button>
+        <button class="btn primary" onclick="confirmPin()">Unlock God Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUBJECTS_BY_GRADE = {
+      'K-2': ['Early Reading & Phonics', 'Counting & Addition', 'Basic Science', 'Shapes & Patterns', 'Storytelling'],
+      '3-5': ['Fractions & Decimals', 'Multiplication & Division', 'Reading Comprehension', 'Earth & Life Science', 'US History Basics'],
+      '6-8': ['Pre-Algebra', 'Algebra I', 'Life & Physical Science', 'World History', 'English & Grammar', 'Civics'],
+      '9-12': ['Algebra II', 'Geometry', 'Pre-Calculus', 'AP Calculus AB/BC', 'AP Physics', 'AP Chemistry', 'AP Biology', 'AP US History', 'AP English Lit'],
+      'College': ['Calculus I-III', 'Linear Algebra', 'Organic Chemistry', 'Macroeconomics', 'Computer Science', 'Statistics', 'Nursing / Anatomy'],
+      'Grad/PhD': ['Advanced Statistics', 'Machine Learning', 'Constitutional Law', 'Molecular Biology', 'Econometrics', 'Research Methodology']
+    };
+
+    const OMNI_META = {
+      solve: { title: '⚡ Snap & Solve — Any Subject, K–PhD', desc: 'Honor Mode guides step-by-step. God Mode (PIN: 1234) answers any question with full shown work and textbook KaTeX math.' },
+      check: { title: '✅ CHECK — Grade My Completed Work', desc: 'Snap or paste finished homework. Kairo pinpoints exact mistake steps and explains the fix.' },
+      notes: { title: '📝 NOTES — Distill & Outline', desc: 'Snap a textbook page or paste notes to build clean Cornell notes and 3 self-check questions.' },
+      plan: { title: '📅 PLAN — Study Roadmap', desc: 'Enter your exam date or deadline to get an actionable day-by-day checklist.' },
+      beyond: { title: '🌍 BEYOND — Real-World Bridge', desc: 'Discover why this concept matters in real life, careers, and your personal interests.' },
+      human: { title: '✨ HUMAN — Voice & Clarity Editor', desc: 'Paste your draft to tighten wordy phrasing and preserve your authentic voice.' }
+    };
+
+    const MODEL_MAP = { fast: 'gemini-3.5-flash-lite', standard: 'gemini-4-hydrogen', deep: 'gemini-4-carbon' };
+    const FALLBACK_CHAIN = {
+      'gemini-4-carbon': ['gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite'],
+      'gemini-4-hydrogen': ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'],
+      'gemini-3.5-flash-lite': ['gemini-3.5-flash-lite', 'gemini-4-hydrogen']
+    };
+
+    const defaultState = {
+      profiles: [
+        { id: 'p1', name: 'Maya', grade: '3-5', interests: ['Animals', 'Art', 'Minecraft'], xp: 120, honorMode: true },
+        { id: 'p2', name: 'Alex', grade: '9-12', interests: ['Basketball', 'Music', 'Tech'], xp: 340, honorMode: true },
+        { id: 'p3', name: 'Jordan', grade: 'College', interests: ['Finance', 'Engineering', 'Coding'], xp: 480, honorMode: true }
+      ],
+      activeProfileId: 'p2',
+      parentPin: '1234',
+      connMode: 'direct',
+      directApiKey: '',
+      dyslexia: false,
+      bilingualLang: '',
+      fbConfigRaw: '',
+      fbAutoSync: true,
+      vault: [],
+      proofLogs: [],
+      binders: []
+    };
+
+    let state = loadState();
+    let currentOmni = 'solve';
+    let compressedBase64 = '';
+    let chatHistory = [];
+    let currentSteps = [];
+    let revealedCount = 0;
+    let lastResponseText = '';
+    let lastResearchText = '';
+    let lastEssayText = '';
+    let lastPlagReport = '';
+    let lastSlidesMarkdown = '';
+    let lastLecturePack = '';
+    let flashcards = [];
+    let fcIndex = 0;
+    let fcFlipped = false;
+    let timerSeconds = 1500;
+    let timerInterval = null;
+
+    // Grapher & Scratchpad
+    let scratchCtx = null, isDrawing = false, graphRange = 10;
+
+    // Oral Defense, Lecture Capture, Voice Quiz, Blurting, Mock Exam
+    let oralHistory = [];
+    let lecRec = null, lecRecording = false;
+    let vqActive = false, vqQuestions = [], vqIndex = 0, vqRec = null;
+    let blurtSec = 180, blurtInt = null;
+    let currentExam = [], examTimerInt = null, examSec = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('kairo_tutor_v4_state') || localStorage.getItem('kairo_v3_state') || localStorage.getItem('kairo_v2_state');
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
+      } catch { return structuredClone(defaultState); }
+    }
+    let fbAutoTimer = null;
+    function saveState(skipCloud = false) {
+      localStorage.setItem('kairo_tutor_v4_state', JSON.stringify(state));
+      if (!skipCloud && state.fbAutoSync !== false && window._fbUser && window.pushToFirebase) {
+        clearTimeout(fbAutoTimer);
+        fbAutoTimer = setTimeout(() => window.pushToFirebase(true), 1200);
+      }
+    }
+    function getActiveProfile() { return state.profiles.find(p => p.id === state.activeProfileId) || state.profiles[0]; }
+    function isKidProfile(p) { return p.grade === 'K-2' || p.grade === '3-5'; }
+
+    function init() {
+      document.getElementById('connMode').value = state.connMode || 'direct';
+      document.getElementById('directApiKey').value = state.directApiKey || '';
+      document.getElementById('bilingualLang').value = state.bilingualLang || '';
+      document.getElementById('fbConfigInput').value = state.fbConfigRaw || '';
+      document.getElementById('fbAutoSyncToggle').checked = state.fbAutoSync !== false;
+      if (state.fbConfigRaw) setTimeout(() => initFirebaseFromConfig(state.fbConfigRaw, true), 250);
+      applyAccessibility();
+      renderProfileUI();
+      renderVault();
+      renderBinders();
+      updateApiBadge();
+      initScratchpad();
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    function applyAccessibility() {
+      document.body.classList.toggle('dyslexia-mode', !!state.dyslexia);
+      document.getElementById('dyslexiaBtn').textContent = `📖 Dyslexia-Friendly Spacing: ${state.dyslexia ? 'On' : 'Off'}`;
+    }
+    function toggleDyslexia() { state.dyslexia = !state.dyslexia; saveState(); applyAccessibility(); }
+    function saveAccessibility() { state.bilingualLang = document.getElementById('bilingualLang').value; saveState(); }
+
+    function renderProfileUI() {
+      const p = getActiveProfile();
+      const kid = isKidProfile(p);
+      document.body.classList.toggle('kid-mode', kid);
+      document.getElementById('activeProfileLabel').textContent = `${p.name} • ${p.grade}${kid ? ' (Kid Mode)' : ''}`;
+      document.getElementById('xpBadge').textContent = `${p.xp} XP`;
+
+      const btn = document.getElementById('modeToggleBtn');
+      const essayHint = document.getElementById('essayModeHint');
+      if (true) {
+        btn.className = 'badge honor'; btn.textContent = '🛡️ Honor';
+        if (essayHint) essayHint.textContent = 'Honor Mode: Socratic Blueprint & Outline';
+      } else {
+        btn.className = 'badge god'; btn.textContent = '⚡ God Mode';
+        if (essayHint) essayHint.textContent = 'God Mode: Complete Essay + Citations';
+      }
+
+      const sel = document.getElementById('subjectSelect');
+      const list = SUBJECTS_BY_GRADE[p.grade] || SUBJECTS_BY_GRADE['9-12'];
+      sel.innerHTML = list.map(s => `<option value="${s}">${s}</option>`).join('') + '<option value="Custom / Any Subject">Custom / Any Subject</option>';
+
+      document.getElementById('profileGrid').innerHTML = state.profiles.map(pr => `
+        <div class="profile-card ${pr.id === p.id ? 'active' : ''}" onclick="selectProfile('${pr.id}')">
+          <div style="font-size:1.5rem;">${isKidProfile(pr) ? '🌟' : pr.grade === 'College' || pr.grade === 'Grad/PhD' ? '🏛️' : '🎓'}</div>
+          <div style="font-weight:700;margin-top:4px;">${escapeHtml(pr.name)}</div>
+          <div class="muted">${pr.grade} • ${pr.xp} XP</div>
+          <div style="margin-top:6px;">${(pr.interests || []).slice(0,2).map(i => `<span class="tag-chip">${escapeHtml(i)}</span>`).join('')}</div>
+        </div>
+      `).join('');
+    }
+
+    function selectProfile(id) { state.activeProfileId = id; chatHistory = []; saveState(); renderProfileUI(); }
+    function addProfile() {
+      const name = document.getElementById('newProfName').value.trim();
+      const grade = document.getElementById('newProfGrade').value;
+      const interests = document.getElementById('newProfInterests').value.split(',').map(s => s.trim()).filter(Boolean);
+      if (!name) return alert('Enter a learner name.');
+      const id = 'p_' + Date.now();
+      state.profiles.push({ id, name, grade, interests, xp: 0, honorMode: grade === 'K-2' || grade === '3-5' });
+      state.activeProfileId = id;
+      document.getElementById('newProfName').value = '';
+      document.getElementById('newProfInterests').value = '';
+      saveState(); renderProfileUI();
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      const target = document.getElementById('tab-' + tabId);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+    }
+    function switchSub(barId, panelId) {
+      document.querySelectorAll(`.subpanel[data-group="${barId}"]`).forEach(el => el.classList.remove('active'));
+      const target = document.getElementById(panelId);
+      if (target) target.classList.add('active');
+      document.querySelectorAll(`#${barId} .pill`).forEach(p => p.classList.toggle('active', p.dataset.sub === panelId));
+    }
+    function togglePanel(id, onOpen) {
+      const el = document.getElementById(id);
+      el.classList.toggle('open');
+      if (el.classList.contains('open') && onOpen) setTimeout(onOpen, 30);
+    }
+
+    function setOmniMode(mode) {
+      currentOmni = mode;
+      document.querySelectorAll('#omniBar .pill').forEach(p => p.classList.toggle('active', p.dataset.omni === mode));
+      const meta = OMNI_META[mode] || OMNI_META.solve;
+      document.getElementById('omniTitle').textContent = meta.title;
+      document.getElementById('omniDesc').innerHTML = meta.desc;
+    }
+
+    function handleModeToggle() { return; 
+      const p = getActiveProfile();
+      if (true) {
+        document.getElementById('pinModal').classList.add('open');
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinInput').focus();
+      } else {
+        true = true; saveState(); renderProfileUI();
+      }
+    }
+    function closePinModal() { document.getElementById('pinModal').classList.remove('open'); }
+    function confirmPin() {
+      if (document.getElementById('pinInput').value.trim() === state.parentPin) {
+        getActiveProfile().honorMode = false; saveState(); renderProfileUI(); closePinModal();
+      } else alert('Incorrect PIN (default is 1234).');
+    }
+
+    // =========================================================================
+    // IMAGE COMPRESSION, SCRATCHPAD & INTERACTIVE GRAPHING CALCULATOR
+    // =========================================================================
+    function handleImageUpload(event) {
+      const file = event.target.files[0]; if (!file) return;
+      const origKB = Math.round(file.size / 1024);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1280; let w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          compressedBase64 = c.toDataURL('image/jpeg', 0.75);
+          const compKB = Math.round((compressedBase64.length * 3) / 4 / 1024);
+          document.getElementById('snapPreviewImg').src = compressedBase64;
+          document.getElementById('snapSizeInfo').textContent = `Compressed: ${origKB} KB → ${compKB} KB (${w}×${h})`;
+          document.getElementById('snapPreview').style.display = 'block';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function clearSnapImage() { compressedBase64 = ''; document.getElementById('snapFileInput').value = ''; document.getElementById('snapPreview').style.display = 'none'; }
+
+    function initScratchpad() {
+      const c = document.getElementById('scratchCanvas'); if (!c) return;
+      scratchCtx = c.getContext('2d');
+      const getPos = (e) => { const r = c.getBoundingClientRect(); const pt = e.touches ? e.touches[0] : e; return { x: pt.clientX - r.left, y: pt.clientY - r.top }; };
+      const start = (e) => { e.preventDefault(); isDrawing = true; const p = getPos(e); scratchCtx.beginPath(); scratchCtx.moveTo(p.x, p.y); };
+      const move = (e) => { if (!isDrawing) return; e.preventDefault(); const p = getPos(e); scratchCtx.strokeStyle = '#f3d06b'; scratchCtx.lineWidth = 3; scratchCtx.lineCap = 'round'; scratchCtx.lineTo(p.x, p.y); scratchCtx.stroke(); };
+      const end = () => { isDrawing = false; };
+      c.addEventListener('mousedown', start); c.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
+      c.addEventListener('touchstart', start, { passive: false }); c.addEventListener('touchmove', move, { passive: false }); c.addEventListener('touchend', end);
+    }
+    function initScratchpadResize() {
+      const c = document.getElementById('scratchCanvas'); const r = c.getBoundingClientRect();
+      if (r.width > 0) { c.width = r.width; c.height = 240; clearScratchpad(); }
+    }
+    function clearScratchpad() { const c = document.getElementById('scratchCanvas'); if (scratchCtx) { scratchCtx.fillStyle = '#070d1c'; scratchCtx.fillRect(0, 0, c.width, c.height); } }
+    function attachScratchpad() {
+      const c = document.getElementById('scratchCanvas');
+      compressedBase64 = c.toDataURL('image/jpeg', 0.75);
+      document.getElementById('snapPreviewImg').src = compressedBase64;
+      document.getElementById('snapSizeInfo').textContent = `Scratchpad attached (${Math.round((compressedBase64.length * 3) / 4 / 1024)} KB JPEG)`;
+      document.getElementById('snapPreview').style.display = 'block';
+      document.getElementById('scratchpadWrap').classList.remove('open');
+    }
+
+    // Safe Math Expression Evaluator & Canvas Plotter
+    function evalMathExpr(expr, xVal) {
+      if (!expr || !expr.trim()) return NaN;
+      let s = expr.toLowerCase().replace(/\s+/g, '')
+        .replace(/(\d)(x|\()/g, '$1*$2')
+        .replace(/\)(x|\d|\()/g, ')*$1')
+        .replace(/\^/g, '**')
+        .replace(/\bpi\b/g, 'Math.PI')
+        .replace(/\be\b/g, 'Math.E')
+        .replace(/\b(sin|cos|tan|sqrt|abs|log|exp|floor|ceil)\b/g, 'Math.$1');
+      if (/[^0-9x+\-*/().,MathPIEsincoqtablgf\s]/.test(s)) return NaN;
+      try { return Function('x', `"use strict"; return (${s});`)(xVal); } catch { return NaN; }
+    }
+    function drawGraph() {
+      const c = document.getElementById('graphCanvas'); if (!c) return;
+      const r = c.getBoundingClientRect();
+      c.width = Math.max(300, r.width); c.height = 260;
+      const ctx = c.getContext('2d'), w = c.width, h = c.height;
+      const xMin = -graphRange, xMax = graphRange, yRange = graphRange * (h / w);
+      const yMin = -yRange, yMax = yRange;
+      const toX = x => ((x - xMin) / (xMax - xMin)) * w;
+      const toY = y => h - ((y - yMin) / (yMax - yMin)) * h;
+
+      ctx.fillStyle = '#070d1c'; ctx.fillRect(0, 0, w, h);
+      // Grid
+      ctx.strokeStyle = 'rgba(148,163,184,0.12)'; ctx.lineWidth = 1;
+      const step = Math.pow(10, Math.floor(Math.log10(graphRange / 2))) || 1;
+      for (let gx = Math.ceil(xMin / step) * step; gx <= xMax; gx += step) { ctx.beginPath(); ctx.moveTo(toX(gx), 0); ctx.lineTo(toX(gx), h); ctx.stroke(); }
+      for (let gy = Math.ceil(yMin / step) * step; gy <= yMax; gy += step) { ctx.beginPath(); ctx.moveTo(0, toY(gy)); ctx.lineTo(w, toY(gy)); ctx.stroke(); }
+      // Axes
+      ctx.strokeStyle = 'rgba(241,245,249,0.45)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, toY(0)); ctx.lineTo(w, toY(0)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(toX(0), 0); ctx.lineTo(toX(0), h); ctx.stroke();
+
+      const plot = (expr, color) => {
+        if (!expr.trim()) return;
+        ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.beginPath();
+        let started = false;
+        for (let px = 0; px <= w; px += 2) {
+          const x = xMin + (px / w) * (xMax - xMin);
+          const y = evalMathExpr(expr, x);
+          if (!isFinite(y) || Math.abs(y) > yRange * 5) { started = false; continue; }
+          const py = toY(y);
+          if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      };
+      plot(document.getElementById('fn1').value, '#f3d06b');
+      plot(document.getElementById('fn2').value, '#38bdf8');
+      document.getElementById('graphRangeLabel').textContent = `Range: [-${graphRange.toFixed(1)}, ${graphRange.toFixed(1)}]`;
+    }
+    function zoomGraph(factor) { graphRange = Math.max(1, Math.min(200, graphRange * factor)); drawGraph(); }
+    function resetGraph() { graphRange = 10; drawGraph(); }
+
+    // =========================================================================
+    // CLIENT-SIDE PDF TEXT EXTRACTOR (PDF.js 6.5.438)
+    // =========================================================================
+    async function extractPdfInto(event, targetTextareaId, statusId) {
+      const file = event.target.files[0]; if (!file) return;
+      const status = document.getElementById(statusId);
+      status.textContent = `Reading ${file.name}...`;
+      try {
+        if (file.name.toLowerCase().endsWith('.txt')) {
+          const txt = await file.text();
+          document.getElementById(targetTextareaId).value = txt.slice(0, 40000);
+          status.textContent = `✅ Loaded ${file.name} (${txt.length} chars)`;
+          return;
+        }
+        if (!window.pdfjsLib) throw new Error('PDF reader is still loading. Wait 2 seconds and try again.');
+        const buf = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+        const maxPages = Math.min(pdf.numPages, 25);
+        let fullText = '';
+        for (let i = 1; i <= maxPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          fullText += `\n--- Page ${i} ---\n` + content.items.map(it => it.str).join(' ');
+        }
+        document.getElementById(targetTextareaId).value = fullText.trim().slice(0, 45000);
+        status.textContent = `✅ Extracted ${maxPages} of ${pdf.numPages} pages from ${file.name}`;
+      } catch (err) {
+        status.textContent = `❌ PDF error: ${err.message}`;
+      }
+    }
+
+    // =========================================================================
+    // MERMAID.JS MIND MAP & AUTO-DIAGRAM VISUALIZER
+    // =========================================================================
+    async function visualizeAsMindMap(sourceText, containerId) {
+      if (!sourceText || !sourceText.trim()) return alert('Nothing to visualize yet.');
+      const wrap = document.getElementById(containerId);
+      wrap.style.display = 'block';
+      wrap.innerHTML = `<div class="mermaid-box">🗺️ Building interactive concept map...</div>`;
+      try {
+        const data = await callGemini({
+          prompt: `Create a clean, compact Mermaid.js flowchart (graph TD) summarizing the key concepts and relationships below. Use simple alphanumeric node IDs (A, B, C...) and quoted labels ["Label"]. Avoid special characters like parentheses or quotes inside labels. Return ONLY the raw Mermaid code block starting with "graph TD".\n\nContent:\n${sourceText.slice(0, 3500)}`,
+          omniMode: 'diagram', tier: 'fast'
+        });
+        let code = data.text.replace(/```mermaid|```/gi, '').trim();
+        if (!/^(graph|flowchart|mindmap|sequenceDiagram|timeline)/i.test(code)) code = 'graph TD\n' + code;
+        if (!window.mermaid) throw new Error('Mermaid library still loading.');
+        const id = 'mmd_' + Date.now();
+        const { svg } = await window.mermaid.render(id, code);
+        wrap.innerHTML = `
+          <div class="mermaid-box">
+            <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+              <span class="tag-chip">🗺️ Interactive Concept Map</span>
+              <button class="btn" style="padding:4px 10px;font-size:0.74rem;" onclick="downloadText(this.closest('.mermaid-box').querySelector('svg').outerHTML, 'kairo-mindmap.svg')">⬇️ Save SVG</button>
+            </div>
+            ${svg}
+          </div>`;
+      } catch (err) {
+        wrap.innerHTML = `<div class="error-card">Diagram render note: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    // =========================================================================
+    // CORE LIVE GEMINI API CALLER (DIRECT + PROXY PARITY)
+    // =========================================================================
+    function buildSystemInstruction(p, omniMode, teachStage) {
+      const kid = isKidProfile(p);
+      const interests = (p.interests || []).length ? ` Learner interests: ${p.interests.join(', ')}.` : '';
+      const bilingual = state.bilingualLang ? ` BILINGUAL SUPPORT: After the English explanation, add a concise summary in ${state.bilingualLang} while keeping key homework terms in English.` : '';
+      const kidRule = kid ? ' KID-SAFE MODE: Warm, encouraging, simple elementary language (K-5).' : ' Clear, rigorous academic tone matched to the learner grade level.';
+      const mathFmt = ' MATH FORMATTING: Use LaTeX $...$ for inline math and $$...$$ for display equations.';
+
+      const map = {
+        solve: true
+          ? 'MODE [SOLVE - HONOR]: Never give the final answer directly. Give one Socratic hint at a time and end with a guiding question.'
+          : 'MODE [SOLVE - GOD MODE]: Answer ANY K-PhD question completely and accurately. Show ALL step-by-step work (Step 1, Step 2, Step 3...), formulas, substitutions, plug-back verification check, and a clearly highlighted Final Answer.',
+        check: 'MODE [CHECK]: Inspect completed work. Mark what is right, pinpoint the exact mistake step, explain why, and show how to fix only that step.',
+        notes: 'MODE [NOTES]: Convert input into clean Cornell notes: Key Concepts, Essential Definitions, Summary, and 3 Self-Check Questions.',
+        plan: 'MODE [PLAN]: Build a realistic day-by-day study roadmap in 25-45 min blocks leading to the deadline.',
+        beyond: 'MODE [BEYOND]: Connect the topic to real life, careers, and the learner interests.',
+        human: 'MODE [HUMAN EDITOR]: Tighten wordy sentences, strip robotic phrasing, keep authentic voice, and list 3 improvements made.',
+        research: 'MODE [RESEARCH COMPILER]: Using live web search, compile a scholarly research dossier: Executive Overview, 4-5 Key Findings with inline citations, Counterarguments, and formatted Works Cited / References. Cite only real sources.',
+        essay: true
+          ? 'MODE [ESSAY - GUIDED COACH]: Act as an elite writing coach. Provide: 1) 2 strong Thesis options, 2) Paragraph-by-paragraph A+ Essay Blueprint with topic sentences, transitions, and evidence slots, 3) A short 2-sentence model opening hook to demonstrate tone, and 4) Formatted citation guidance—empowering the student to write their own authentic essay.'
+          : 'MODE [ESSAY - GOD MODE]: Write a complete, publication-grade essay matching the exact type, length, grade level, and citation style, including formatted References/Works Cited.',
+        thesis: 'MODE [THESIS BUILDER]: Provide 3 strong, distinct, arguable thesis statements and explain why each works.',
+        plagiarism: 'MODE [PLAGIARISM AUDITOR]: Check the text using live web search. ALWAYS start line 1 with "ORIGINALITY SCORE: XX%". Then list Verdict Summary, Flagged Passages & Potential Matches, Citation Audit, and Fixes.',
+        plag_fix: 'MODE [SAFE REWRITE]: Rewrite flagged passages into 100% original academic prose with proper inline citations.',
+        slides: 'MODE [SLIDE DECK]: Return ONLY a valid JSON array of slide objects: [{"title":"...","bullets":["...","...","..."],"visual":"Suggested visual/chart","notes":"Speaker notes"}]. No markdown fences.',
+        admissions: 'MODE [ADMISSIONS COACH]: Critique this admissions/scholarship essay like a selective university admissions officer: Story Arc, Authenticity, Red Flags, Line-Level Edits, and a stronger opening hook.',
+        litmatrix: 'MODE [LIT MATRIX]: Return a clean HTML table (<table class="kairo-table"><thead><tr><th>Paper / Case</th><th>Methodology</th><th>Key Findings</th><th>Limitations</th><th>Gaps / Takeaway</th></tr></thead><tbody>...</tbody></table>) plus a brief synthesis paragraph.',
+        binder: 'MODE [CLASS BINDER]: Answer strictly based on the provided course syllabus/notes/PDF. Quote or reference the section/page when possible. If something is NOT in the course material, explicitly say so.',
+        lecture: 'MODE [LECTURE PACK]: Convert this lecture transcript into: 1) Structured Cornell Notes, 2) Key Formulas/Definitions, 3) 5 Quick Study Flashcards, and 4) 5 Comprehension Check Questions with answers.',
+        codelab: 'MODE [CODE & STEM LAB]: Provide expert debugging, line-by-line trace, Big-O complexity, formal proof verification, or structured Lab Report formatting with Error Analysis.',
+        oral: 'MODE [PROFESSOR ORAL DEFENSE]: Play a sharp, fair college professor. First briefly evaluate the student response (Strengths + Gap), then ask ONE pointed, challenging follow-up question to test their depth.',
+        exam: 'MODE [MOCK EXAM]: Return ONLY a valid JSON array of multiple-choice questions: [{"q":"Question text","options":["A) ...","B) ...","C) ...","D) ..."],"answerIndex":0,"explanation":"Why the right answer is right","traps":["Trap label for A","Trap label for B","Trap label for C","Trap label for D"]}]. No markdown fences.',
+        rubric: 'MODE [AP/SAT RUBRIC GRADER]: Grade strictly on the official rubric requested. Give exact point breakdown (e.g., Thesis 1/1, Contextualization 0/1, Evidence 2/3, Complexity 0/1), Total Score, and write the exact 1-2 sentences needed to earn the next point.',
+        voicequiz: 'MODE [VOICE QUIZ]: Return ONLY a raw JSON array of 6 short spoken-friendly Q&A pairs [{"q":"...","a":"..."}]. Keep questions under 20 words.',
+        blurt: 'MODE [BLURTING GRADER]: Compare the student brain dump against the full core facts of the topic. Section 1: ✅ What You Nailed (highlight strong points). Section 2: ❌ Missing Key Facts & Gaps (bulleted). Section 3: 🎯 Retention Score (0-100%).',
+        diagram: 'MODE [MERMAID DIAGRAM]: Output ONLY clean Mermaid.js flowchart syntax starting with graph TD. No markdown fences or prose.',
+        teach: teachStage === 1
+          ? 'MODE [AI TEACHER STAGE 1]: Explain in 3-4 crisp sentences + 1 memorable analogy using learner interests.'
+          : teachStage === 2
+            ? 'MODE [AI TEACHER STAGE 2]: Create one clear worked example solved in numbered steps (Step 1:, Step 2:, Step 3:...).'
+            : 'MODE [AI TEACHER STAGE 3]: Give a fresh practice problem OR warmly grade the learner attempt.',
+        flashcards: 'MODE [FLASHCARDS]: Return ONLY a raw JSON array of 5 objects [{"q":"...","a":"..."}]. No markdown fences.',
+        parent_brief: 'MODE [PARENT BRIEFING]: 30-second warm plain-English summary for a parent: topics practiced, strengths, review areas, and 1 dinner-table check question.',
+        verify: 'MODE [PROOF-OF-WORK]: Start with "VERIFIED ✅" if they genuinely understand, or "ALMOST THERE 🔄" otherwise, plus 2 sentences of feedback.'
+      };
+      return `You are Kairo v4.0, an elite K-PhD AI Teacher, Researcher & Study Studio for a ${p.grade} learner.${interests}${kidRule}${bilingual}${mathFmt} ${map[omniMode] || map.solve}`;
+    }
+
+    async function callGemini({ prompt = '', history = [], imageBase64 = '', tier = 'standard', omniMode = 'solve', subject = 'General Studies', teachStage = 0, useSearch = false }) {
+      const p = getActiveProfile();
+      if (state.connMode === 'proxy') {
+        const res = await fetch('/api/gemini', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt, history, imageBase64, tier, omniMode, subject, teachStage, honorMode: true, gradeLevel: p.grade, interests: p.interests, isKidMode: isKidProfile(p), mathSelfCheck: true, useSearch })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        return { text: data.text || '', modelUsed: data.modelUsed || 'proxy', sources: data.sources || [] };
+      }
+
+      if (!state.directApiKey) throw new Error('No Gemini API Key saved. Open Hub → Live Gemini API Connection and paste your Google AI Studio key.');
+      const sysText = buildSystemInstruction(p, omniMode, teachStage);
+      const safeHist = Array.isArray(history) ? history.slice(-8) : [];
+      const contents = safeHist.filter(m => m && m.role && m.text).map(m => ({ role: m.role === 'model' ? 'model' : 'user', parts: [{ text: String(m.text).slice(0, 4000) }] }));
+      const parts = [];
+      if (imageBase64) parts.push({ inlineData: { mimeType: 'image/jpeg', data: String(imageBase64).replace(/^data:image\/\w+;base64,/, '') } });
+      if (prompt) parts.push({ text: String(prompt).slice(0, 32000) });
+      contents.push({ role: 'user', parts });
+
+      const primary = MODEL_MAP[tier] || MODEL_MAP.standard;
+      const models = FALLBACK_CHAIN[primary] || [primary];
+      let lastErr = null;
+      for (const model of models) {
+        try {
+          const reqBody = { system_instruction: { parts: [{ text: sysText }] }, contents, generationConfig: { temperature: true ? 0.45 : 0.3 } };
+          if (useSearch) reqBody.tools = [{ google_search: {} }];
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.directApiKey }, body: JSON.stringify(reqBody)
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            if (useSearch && res.status === 400) {
+              delete reqBody.tools;
+              const r2 = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.directApiKey }, body: JSON.stringify(reqBody)
+              });
+              const d2 = await r2.json();
+              if (r2.ok) return { text: d2.candidates?.[0]?.content?.parts?.map(pt => pt.text || '').join('\n') || '', modelUsed: model, sources: [] };
+            }
+            throw new Error(data.error?.message || `HTTP ${res.status}`);
+          }
+          const cand = data.candidates?.[0];
+          const text = cand?.content?.parts?.map(pt => pt.text || '').join('\n') || '';
+          const chunks = cand?.groundingMetadata?.groundingChunks || [];
+          const sources = chunks.filter(c => c.web && c.web.uri).map(c => ({ title: c.web.title || new URL(c.web.uri).hostname, uri: c.web.uri }));
+          return { text, modelUsed: model, sources };
+        } catch (err) { lastErr = err; }
+      }
+      throw lastErr || new Error('All Gemini models failed.');
+    }
+
+    // =========================================================================
+    // TAB 1: SOLVE & OMNI
+    // =========================================================================
+    async function runOmniSolve() {
+      const prompt = document.getElementById('solveInput').value.trim();
+      if (!prompt && !compressedBase64) return alert('Type a question, attach a scratchpad, or snap a photo.');
+      const btn = document.getElementById('solveSubmitBtn');
+      const errDiv = document.getElementById('solveError');
+      errDiv.innerHTML = ''; btn.disabled = true; btn.textContent = 'Solving...';
+      document.getElementById('solveDiagramWrap').style.display = 'none';
+      try {
+        chatHistory = [];
+        const p = getActiveProfile();
+        const data = await callGemini({
+          prompt: prompt || 'Examine this image carefully, read every word/equation, and solve or check it thoroughly.',
+          imageBase64: compressedBase64,
+          tier: document.getElementById('tierSelect')?.value || 'standard',
+          omniMode: currentOmni,
+          useSearch: !true && currentOmni === 'solve' && !compressedBase64
+        });
+        lastResponseText = data.text;
+        chatHistory.push({ role: 'user', text: prompt || '[Image]' }, { role: 'model', text: data.text });
+        displayStepReveal(data.text, `${currentOmni.toUpperCase()} (${true ? 'HONOR' : 'GOD MODE'}) • ${data.modelUsed}`, !true);
+        addXP(true ? 20 : 10);
+        if (isKidProfile(p)) speakText(data.text);
+      } catch (err) {
+        errDiv.innerHTML = `<div class="error-card"><strong>Gemini Error:</strong> ${escapeHtml(err.message)}<br/><button class="btn" style="margin-top:8px;" onclick="switchTab('hub')">Open Hub → Gemini Setup</button></div>`;
+      } finally { btn.disabled = false; btn.textContent = 'Ask Kairo →'; }
+    }
+
+    function displayStepReveal(text, header, showAll = false) {
+      document.getElementById('solveResultCard').style.display = 'block';
+      document.getElementById('solveResultHeader').textContent = header;
+      const chunks = text.split(/\n(?=(?:\*{0,2}Step\s+\d+|#{1,3}\s+|\d+\.\s+))/i).filter(s => s.trim());
+      currentSteps = chunks.length > 1 ? chunks : [text];
+      revealedCount = showAll ? currentSteps.length : 1;
+      renderRevealedSteps();
+    }
+    function renderRevealedSteps() {
+      const box = document.getElementById('stepRevealContainer');
+      const isGod = false;
+      box.innerHTML = currentSteps.slice(0, revealedCount).map(s => `<div class="step-card ${isGod ? 'god-step' : ''}">${formatRichText(s)}</div>`).join('');
+      renderMathIn(box);
+      document.getElementById('revealControls').style.display = revealedCount < currentSteps.length ? 'flex' : 'none';
+    }
+    function revealNextStep() { if (revealedCount < currentSteps.length) { revealedCount++; renderRevealedSteps(); } }
+    function revealAllSteps() { revealedCount = currentSteps.length; renderRevealedSteps(); }
+
+    async function sendFollowUp() {
+      const q = document.getElementById('followUpInput').value.trim(); if (!q) return;
+      document.getElementById('followUpInput').value = '';
+      try {
+        const data = await callGemini({ prompt: q, history: chatHistory, omniMode: currentOmni, tier: 'standard' });
+        chatHistory.push({ role: 'user', text: q }, { role: 'model', text: data.text });
+        lastResponseText = data.text;
+        currentSteps.push(`**Follow-Up:** ${q}\n\n${data.text}`);
+        revealedCount = currentSteps.length; renderRevealedSteps();
+      } catch (err) { alert('Follow-up failed: ' + err.message); }
+    }
+
+    async function verifyUnderstanding() {
+      const ans = document.getElementById('explainBackInput').value.trim(); if (!ans) return;
+      const fb = document.getElementById('verifyFeedback'); fb.textContent = 'Checking your explanation...';
+      try {
+        const data = await callGemini({ prompt: `Context:\n${lastResponseText.slice(0, 1200)}\n\nStudent explanation:\n${ans}`, omniMode: 'verify', tier: 'fast' });
+        fb.innerHTML = `<div class="step-card">${formatRichText(data.text)}</div>`;
+        if (data.text.includes('VERIFIED')) {
+          addXP(30);
+          state.proofLogs.unshift({ date: new Date().toLocaleString(), learner: getActiveProfile().name, mode: currentOmni.toUpperCase(), explanation: ans, verdict: 'VERIFIED' });
+          saveState();
+        }
+      } catch (err) { fb.textContent = 'Error: ' + err.message; }
+    }
+
+    // =========================================================================
+    // TAB 2: RESEARCH, ESSAY, PLAGIARISM, SLIDES, ADMISSIONS & LIT MATRIX
+    // =========================================================================
+    async function compileResearch() {
+      const topic = document.getElementById('resTopic').value.trim(); if (!topic) return alert('Enter a research topic.');
+      const style = document.getElementById('resCiteStyle').value, count = document.getElementById('resSourceCount').value, angle = document.getElementById('resAngle').value.trim();
+      const btn = document.getElementById('resRunBtn'), errDiv = document.getElementById('resError');
+      errDiv.innerHTML = ''; btn.disabled = true; btn.textContent = 'Compiling Live Research...';
+      try {
+        const prompt = `Compile a comprehensive research paper dossier on: "${topic}". Citation style: ${style}. Target at least ${count} verified sources. ${angle ? 'Focus: ' + angle : ''}\nInclude: Executive Summary, 4-5 Key Findings with inline citations, Counterarguments, and complete ${style} Works Cited / References.`;
+        const data = await callGemini({ prompt, omniMode: 'research', tier: 'standard', useSearch: true });
+        lastResearchText = data.text;
+        document.getElementById('resResultCard').style.display = 'block';
+        document.getElementById('sendToEssayBtn').style.display = 'inline-flex';
+        document.getElementById('sendResToSlidesBtn').style.display = 'inline-flex';
+        renderSourceChips('resSourcesChips', data.sources);
+        const out = document.getElementById('resOutput'); out.innerHTML = formatRichText(data.text); renderMathIn(out);
+        addXP(25);
+      } catch (err) { errDiv.innerHTML = `<div class="error-card">${escapeHtml(err.message)}</div>`; }
+      finally { btn.disabled = false; btn.textContent = '🔬 Compile Research & Citations'; }
+    }
+    function transferResearchToEssay() {
+      if (!lastResearchText) return;
+      document.getElementById('essayType').value = 'Research Paper';
+      document.getElementById('citationStyle').value = document.getElementById('resCiteStyle').value;
+      document.getElementById('essayPrompt').value = `Write a thorough research paper on "${document.getElementById('resTopic').value}" using this compiled research:\n\n${lastResearchText.slice(0, 6000)}`;
+      switchSub('writeSubBar', 'wsub-essay');
+    }
+
+    async function runEssayStudio(action) {
+      const prompt = document.getElementById('essayPrompt').value.trim(); if (!prompt) return alert('Enter a prompt or draft.');
+      const type = document.getElementById('essayType').value, cite = document.getElementById('citationStyle').value, length = document.getElementById('essayLength').value;
+      const btn = document.getElementById('essayRunBtn'), errDiv = document.getElementById('essayError');
+      errDiv.innerHTML = ''; btn.disabled = true; btn.textContent = 'Writing...';
+      try {
+        const fullPrompt = action === 'essay' ? `Essay Type: ${type}\nLength: ${length}\nCitations: ${cite}\nPrompt:\n${prompt}`
+          : action === 'thesis' ? `Generate 3 strong thesis statements for a ${type} on:\n${prompt}`
+          : `Polish this draft for natural human voice and academic flow:\n\n${prompt}`;
+        const data = await callGemini({ prompt: fullPrompt, omniMode: action, tier: action === 'essay' ? 'standard' : 'fast', useSearch: action === 'essay' && cite !== 'None' });
+        lastEssayText = data.text;
+        document.getElementById('essayResultCard').style.display = 'block';
+        document.getElementById('essayResultTitle').textContent = `${type} • ${data.modelUsed}`;
+        renderSourceChips('essaySourcesChips', data.sources);
+        const out = document.getElementById('essayOutput'); out.innerHTML = formatRichText(data.text); renderMathIn(out);
+        addXP(20);
+      } catch (err) { errDiv.innerHTML = `<div class="error-card">${escapeHtml(err.message)}</div>`; }
+      finally { btn.disabled = false; btn.textContent = '✍️ Write Essay / Blueprint'; }
+    }
+    function sendEssayToPlagiarism() {
+      const t = lastEssayText || document.getElementById('essayPrompt').value.trim(); if (!t) return alert('Write or paste an essay first.');
+      document.getElementById('plagInput').value = t; switchSub('writeSubBar', 'wsub-plagiarism'); runPlagiarismCheck();
+    }
+
+    async function runPlagiarismCheck() {
+      const text = document.getElementById('plagInput').value.trim(); if (text.length < 30) return alert('Paste at least a few sentences.');
+      const btn = document.getElementById('plagRunBtn'), errDiv = document.getElementById('plagError');
+      errDiv.innerHTML = ''; btn.disabled = true; btn.textContent = 'Scanning Live Web...';
+      try {
+        const data = await callGemini({ prompt: `Audit originality and citations:\n---\n${text}\n---`, omniMode: 'plagiarism', tier: 'standard', useSearch: true });
+        lastPlagReport = data.text;
+        document.getElementById('plagResultCard').style.display = 'block';
+        document.getElementById('plagFixBtn').style.display = 'inline-flex';
+        const m = data.text.match(/ORIGINALITY SCORE:\s*(\d{1,3})%/i);
+        const score = m ? Math.min(100, Math.max(0, parseInt(m[1], 10))) : 85;
+        document.getElementById('plagScoreBadge').textContent = `Originality: ${score}%`;
+        document.getElementById('plagMeterFill').style.width = `${score}%`;
+        renderSourceChips('plagSourcesChips', data.sources);
+        document.getElementById('plagOutput').innerHTML = formatRichText(data.text);
+        addXP(15);
+      } catch (err) { errDiv.innerHTML = `<div class="error-card">${escapeHtml(err.message)}</div>`; }
+      finally { btn.disabled = false; btn.textContent = '🔍 Run Originality Check'; }
+    }
+    async function rewriteFlaggedWork() {
+      const orig = document.getElementById('plagInput').value.trim(); if (!orig) return;
+      const out = document.getElementById('plagOutput'); out.innerHTML = 'Rewriting for 100% originality...';
+      try {
+        const data = await callGemini({ prompt: `Original:\n${orig}\n\nAudit:\n${lastPlagReport.slice(0, 2000)}\n\nRewrite cleanly with proper citations.`, omniMode: 'plag_fix', tier: 'standard' });
+        out.innerHTML = formatRichText(data.text);
+      } catch (err) { out.textContent = 'Error: ' + err.message; }
+    }
+
+    function transferToSlides(content, title) {
+      document.getElementById('slideTopic').value = title || 'Class Presentation';
+      document.getElementById('slideNotesInput').value = (content || '').slice(0, 6000);
+      switchSub('writeSubBar', 'wsub-slides');
+      buildSlideDeck();
+    }
+    async function buildSlideDeck() {
+      const topic = document.getElementById('slideTopic').value.trim();
+      const notes = document.getElementById('slideNotesInput').value.trim();
+      const count = document.getElementById('slideCount').value;
+      if (!topic && !notes) return alert('Enter a presentation topic or paste notes.');
+      const btn = document.getElementById('slideRunBtn'), box = document.getElementById('slidesContainer');
+      btn.disabled = true; btn.textContent = 'Building Slides...'; box.innerHTML = '<div class="card">Generating slide deck...</div>';
+      try {
+        const data = await callGemini({ prompt: `Build a ${count}-slide presentation on "${topic}".\nSource notes:\n${notes}`, omniMode: 'slides', tier: 'fast' });
+        const slides = JSON.parse(data.text.replace(/```json|```/gi, '').trim());
+        lastSlidesMarkdown = slides.map((s, i) => `## Slide ${i+1}: ${s.title}\n${(s.bullets||[]).map(b => `- ${b}`).join('\n')}\n> Visual: ${s.visual}\n> Speaker Notes: ${s.notes}\n`).join('\n---\n');
+        box.innerHTML = slides.map((s, i) => `
+          <div class="slide-card">
+            <div class="slide-num">Slide ${i + 1} of ${slides.length}</div>
+            <h3 style="margin:6px 0 8px;color:var(--gold-bright);">${escapeHtml(s.title)}</h3>
+            <ul style="margin:0;padding-left:20px;">${(s.bullets || []).map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+            <div class="slide-notes"><strong>🎨 Visual Idea:</strong> ${escapeHtml(s.visual || '')}<br/><strong>🎤 Speaker Notes:</strong> ${escapeHtml(s.notes || '')}</div>
+          </div>`).join('');
+        document.getElementById('slideExportBtn').style.display = 'inline-flex';
+        document.getElementById('slidePrintBtn').style.display = 'inline-flex';
+        addXP(20);
+      } catch (err) { box.innerHTML = `<div class="error-card">Slide error: ${escapeHtml(err.message)}</div>`; }
+      finally { btn.disabled = false; btn.textContent = '📊 Build Slide Deck'; }
+    }
+
+    async function runAdmissionsStudio() {
+      const text = document.getElementById('admInput').value.trim(); if (!text) return alert('Paste your admissions draft or prompt.');
+      const out = document.getElementById('admOutput'); out.style.display = 'block'; out.textContent = 'Reviewing like an admissions officer...';
+      try {
+        const data = await callGemini({ prompt: `Type: ${document.getElementById('admType').value}\n\nSubmission:\n${text}`, omniMode: 'admissions', tier: 'standard' });
+        out.innerHTML = formatRichText(data.text); addXP(20);
+      } catch (err) { out.textContent = 'Error: ' + err.message; }
+    }
+    async function runLitMatrix() {
+      const text = document.getElementById('litInput').value.trim(); if (!text) return alert('Paste the papers or case studies to compare.');
+      const out = document.getElementById('litOutput'); out.style.display = 'block'; out.textContent = 'Synthesizing comparison matrix...';
+      try {
+        const data = await callGemini({ prompt: `Domain: ${document.getElementById('litDomain').value}\n\nPapers / Cases:\n${text}`, omniMode: 'litmatrix', tier: 'standard' });
+        out.innerHTML = data.text.replace(/```html|```/gi, '').trim(); addXP(25);
+      } catch (err) { out.textContent = 'Error: ' + err.message; }
+    }
+
+    // =========================================================================
+    // TAB 3: AI TEACHER, CLASS BINDER, LECTURE CAPTURE, CODE LAB & ORAL DEFENSE
+    // =========================================================================
+    async function runTeachStage(stage) {
+      const topic = document.getElementById('teachTopicInput').value.trim(); if (!topic) return alert('Enter a topic.');
+      const subject = document.getElementById('subjectSelect').value;
+      const card = document.getElementById('teachOutputCard'), out = document.getElementById('teachOutput');
+      card.style.display = 'block'; document.getElementById('teachDiagramWrap').style.display = 'none';
+      document.getElementById('teachStageTitle').textContent = { 1: '1️⃣ Mini-Lesson', 2: '2️⃣ Worked Example', 3: '3️⃣ Your Turn Practice' }[stage];
+      out.textContent = 'Kairo Teacher is preparing your lesson...';
+      document.getElementById('teachPracticeBox').style.display = stage === 3 ? 'block' : 'none';
+      try {
+        const data = await callGemini({ prompt: `Teach me "${topic}" in ${subject}.`, omniMode: 'teach', teachStage: stage, subject, tier: 'standard' });
+        out.innerHTML = formatRichText(data.text); renderMathIn(out);
+        if (isKidProfile(getActiveProfile())) speakText(data.text);
+      } catch (err) { out.textContent = 'Error: ' + err.message; }
+    }
+    async function submitTeachAttempt() {
+      const attempt = document.getElementById('teachAttemptInput').value.trim(); if (!attempt) return;
+      const out = document.getElementById('teachOutput');
+      try {
+        const data = await callGemini({ prompt: `Topic: ${document.getElementById('teachTopicInput').value}. Student attempt: "${attempt}". Grade warmly and guide.`, omniMode: 'teach', teachStage: 3, tier: 'standard' });
+        out.innerHTML += `<hr style="border:0;border-top:1px solid var(--border-soft);margin:12px 0;">${formatRichText(data.text)}`;
+        renderMathIn(out); document.getElementById('teachAttemptInput').value = ''; addXP(40);
+      } catch (err) { alert(err.message); }
+    }
+
+    function saveClassBinder() {
+      const name = document.getElementById('binderName').value.trim();
+      const content = document.getElementById('binderContent').value.trim();
+      if (!name || !content) return alert('Enter a course name and load or paste class notes first.');
+      const existing = state.binders.find(b => b.name.toLowerCase() === name.toLowerCase());
+      if (existing) existing.content = content; else state.binders.unshift({ id: 'b_' + Date.now(), name, content });
+      saveState(); renderBinders(); alert(`Saved "${name}" to Class Binder!`);
+    }
+    function renderBinders() {
+      state.binders = state.binders || [];
+      document.getElementById('binderCountBadge').textContent = `${state.binders.length} Binders Saved`;
+      const sel = document.getElementById('savedBinderSelect');
+      sel.innerHTML = '<option value="">— Select Saved Class Binder —</option>' + state.binders.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
+    }
+    function loadSelectedBinder() {
+      const id = document.getElementById('savedBinderSelect').value;
+      const b = state.binders.find(x => x.id === id);
+      if (b) { document.getElementById('binderName').value = b.name; document.getElementById('binderContent').value = b.content; }
+    }
+    async function askClassBinder() {
+      const content = document.getElementById('binderContent').value.trim();
+      const q = document.getElementById('binderQuery').value.trim();
+      if (!content || !q) return alert('Load a Class Binder and type a question.');
+      const out = document.getElementById('binderAnswer'); out.style.display = 'block'; out.textContent = 'Searching your course binder...';
+      try {
+        const data = await callGemini({ prompt: `COURSE MATERIAL:\n${content.slice(0, 26000)}\n\nSTUDENT QUESTION:\n${q}`, omniMode: 'binder', tier: 'standard' });
+        out.innerHTML = formatRichText(data.text); renderMathIn(out); addXP(15);
+      } catch (err) { out.textContent = 'Error: ' + err.message; }
+    }
+    function sendBinderToExam() {
+      const c = document.getElementById('binderContent').value.trim(); if (!c) return alert('Load class binder material first.');
+      document.getElementById('examSourceText').value = c.slice(0, 12000);
+      switchTab('study'); switchSub('studySubBar', 'ssub-exam');
+    }
+
+    function toggleLectureCapture() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert('Live speech capture is not supported in this browser (use Chrome/Edge/Safari).');
+      const btn = document.getElementById('lecRecBtn'), badge = document.getElementById('lecStatusBadge');
+      if (lecRecording) {
+        lecRecording = false; if (lecRec) lecRec.stop();
+        btn.textContent = '🎙️ Start Live Capture'; badge.textContent = 'Paused'; return;
+      }
+      lecRec = new SR(); lecRec.continuous = true; lecRec.interimResults = false; lecRec.lang = 'en-US';
+      lecRec.onresult = (e) => {
+        let chunk = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) chunk += e.results[i][0].transcript + ' ';
+        if (chunk) { const ta = document.getElementById('lectureTranscript'); ta.value += chunk; }
+      };
+      lecRec.onend = () => { if (lecRecording) try { lecRec.start(); } catch {} };
+      lecRecording = true; lecRec.start();
+      btn.textContent = '⏹ Stop Capture'; badge.textContent = '🔴 Listening Live';
+    }
+    async function generateLecturePack() {
+      const t = document.getElementById('lectureTranscript').value.trim(); if (!t) return alert('Record or paste a lecture transcript first.');
+      const card = document.getElementById('lecturePackCard'), out = document.getElementById('lecturePackOutput');
+      card.style.display = 'block'; out.textContent = 'Building Notes + Formulas + Flashcards + Quiz...';
+      try {
+        const data = await callGemini({ prompt: `Lecture Transcript:\n${t.slice(0, 26000)}`, omniMode: 'lecture', tier: 'standard' });
+        lastLecturePack = data.text; out.innerHTML = formatRichText(data.text); renderMathIn(out); addXP(30);
+      } catch (err) { out.textContent = 'Error: ' + err.message; }
+    }
+
+    async function runCodeLab() {
+      const code = document.getElementById('codeLabInput').value.trim(); if (!code) return alert('Paste code, a proof, or lab data.');
+      const task = document.getElementById('codeLabTask').value;
+      const out = document.getElementById('codeLabOutput'); out.style.display = 'block'; out.textContent = 'Running STEM & Code analysis...';
+      try {
+        const data = await callGemini({ prompt: `Task: ${task}\n\nInput:\n${code}`, omniMode: 'codelab', tier: 'standard' });
+        out.innerHTML = formatRichText(data.text); renderMathIn(out); addXP(20);
+      } catch (err) { out.textContent = 'Error: ' + err.message; }
+    }
+
+    async function startOralDefense() {
+      const topic = document.getElementById('oralTopic').value.trim(); if (!topic) return alert('Enter your thesis or presentation topic.');
+      oralHistory = [];
+      const box = document.getElementById('oralTranscript'); box.style.display = 'block'; box.innerHTML = 'Professor Kairo is reviewing your topic...';
+      document.getElementById('oralReplyBox').style.display = 'block';
+      try {
+        const data = await callGemini({ prompt: `I am presenting / defending: "${topic}". Ask me your first tough professor question.`, omniMode: 'oral', tier: 'standard' });
+        oralHistory.push({ role: 'user', text: `Topic: ${topic}` }, { role: 'model', text: data.text });
+        box.innerHTML = `<div class="step-card"><strong>🏛️ Professor Kairo:</strong><br/>${formatRichText(data.text)}</div>`;
+      } catch (err) { box.textContent = 'Error: ' + err.message; }
+    }
+    async function sendOralReply() {
+      const reply = document.getElementById('oralReply').value.trim(); if (!reply) return;
+      document.getElementById('oralReply').value = '';
+      const box = document.getElementById('oralTranscript');
+      box.innerHTML += `<div class="step-card god-step"><strong>You:</strong> ${escapeHtml(reply)}</div>`;
+      try {
+        const data = await callGemini({ prompt: reply, history: oralHistory, omniMode: 'oral', tier: 'standard' });
+        oralHistory.push({ role: 'user', text: reply }, { role: 'model', text: data.text });
+        box.innerHTML += `<div class="step-card"><strong>🏛️ Professor Kairo:</strong><br/>${formatRichText(data.text)}</div>`;
+        box.scrollTop = box.scrollHeight; addXP(15);
+      } catch (err) { alert(err.message); }
+    }
+
+    // =========================================================================
+    // TAB 4: MOCK EXAM + TRAP DECODER, RUBRIC GRADER, VOICE QUIZ & BLURTING
+    // =========================================================================
+    async function generateMockExam() {
+      const src = document.getElementById('examSourceText').value.trim(); if (!src) return alert('Enter a topic or upload a PDF study guide.');
+      const style = document.getElementById('examStyle').value, count = document.getElementById('examQCount').value;
+      const btn = document.getElementById('examGenBtn'); btn.disabled = true; btn.textContent = 'Generating Exam...';
+      try {
+        const data = await callGemini({ prompt: `Create a ${count}-question ${style} multiple-choice practice exam based on:\n${src.slice(0, 18000)}`, omniMode: 'exam', tier: 'standard' });
+        currentExam = JSON.parse(data.text.replace(/```json|```/gi, '').trim());
+        document.getElementById('examActiveCard').style.display = 'block';
+        document.getElementById('examTitleHeader').textContent = `${style} (${currentExam.length} Questions)`;
+        document.getElementById('examScoreSummary').textContent = 'In Progress';
+        document.getElementById('examQuestionsContainer').innerHTML = currentExam.map((item, idx) => `
+          <div class="exam-q" id="eq_${idx}">
+            <div style="font-weight:700;margin-bottom:8px;">Q${idx + 1}. ${escapeHtml(item.q)}</div>
+            ${(item.options || []).map((opt, oi) => `
+              <label class="exam-opt" id="eq_${idx}_o_${oi}">
+                <input type="radio" name="exam_q_${idx}" value="${oi}" style="width:auto;margin-top:3px;" />
+                <span>${escapeHtml(opt)}</span>
+              </label>`).join('')}
+            <div id="eq_fb_${idx}" style="margin-top:8px;display:none;"></div>
+          </div>`).join('');
+        renderMathIn(document.getElementById('examQuestionsContainer'));
+        // Start exam timer
+        clearInterval(examTimerInt); examSec = currentExam.length * 90;
+        examTimerInt = setInterval(() => {
+          if (examSec > 0) examSec--;
+          document.getElementById('examTimerBadge').textContent = `⏱️ ${String(Math.floor(examSec / 60)).padStart(2, '0')}:${String(examSec % 60).padStart(2, '0')}`;
+        }, 1000);
+      } catch (err) { alert('Exam error: ' + err.message); }
+      finally { btn.disabled = false; btn.textContent = '🎯 Generate Mock Exam'; }
+    }
+
+    function gradeMockExam() {
+      if (!currentExam.length) return;
+      clearInterval(examTimerInt);
+      let correct = 0;
+      currentExam.forEach((item, idx) => {
+        const picked = document.querySelector(`input[name="exam_q_${idx}"]:checked`);
+        const val = picked ? parseInt(picked.value, 10) : -1;
+        const isRight = val === item.answerIndex;
+        if (isRight) correct++;
+        (item.options || []).forEach((_, oi) => {
+          const el = document.getElementById(`eq_${idx}_o_${oi}`);
+          if (oi === item.answerIndex) el.classList.add('correct');
+          else if (oi === val) el.classList.add('wrong');
+        });
+        const fb = document.getElementById(`eq_fb_${idx}`);
+        fb.style.display = 'block';
+        const trapsHtml = (item.traps || []).map((t, ti) => ti !== item.answerIndex ? `<li><strong>Option ${String.fromCharCode(65 + ti)} Trap:</strong> ${escapeHtml(t)}</li>` : '').join('');
+        fb.innerHTML = `<div class="step-card"><strong>${isRight ? '✅ Correct!' : '❌ Review Needed'}</strong> ${escapeHtml(item.explanation || '')}<ul style="margin:6px 0 0;padding-left:18px;font-size:0.84rem;color:var(--muted);">${trapsHtml}</ul></div>`;
+      });
+      const pct = Math.round((correct / currentExam.length) * 100);
+      document.getElementById('examScoreSummary').textContent = `Score: ${correct}/${currentExam.length} (${pct}%)`;
+      addXP(correct * 10);
+    }
+
+    async function runRubricGrader() {
+      const sub = document.getElementById('rubricSubmission').value.trim(); if (!sub) return alert('Paste your written response.');
+      const out = document.getElementById('rubricOutput'); out.style.display = 'block'; out.textContent = 'Grading on official rubric...';
+      try {
+        const data = await callGemini({ prompt: `Rubric: ${document.getElementById('rubricExamType').value}\nPrompt: ${document.getElementById('rubricPrompt').value}\n\nStudent Response:\n${sub}`, omniMode: 'rubric', tier: 'standard' });
+        out.innerHTML = formatRichText(data.text); renderMathIn(out); addXP(25);
+      } catch (err) { out.textContent = 'Error: ' + err.message; }
+    }
+
+    // Hands-Free Voice Quiz (Earbud Mode)
+    async function startVoiceQuiz() {
+      const topic = document.getElementById('vqTopic').value.trim(); if (!topic) return alert('Enter a topic for your voice quiz.');
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert('Voice recognition is not supported in this browser.');
+      const status = document.getElementById('vqStatus'), log = document.getElementById('vqLog');
+      status.textContent = 'Building spoken quiz questions...'; log.style.display = 'block'; log.innerHTML = '';
+      try {
+        const data = await callGemini({ prompt: `Create 6 spoken quiz questions on: ${topic}`, omniMode: 'voicequiz', tier: 'fast' });
+        vqQuestions = JSON.parse(data.text.replace(/```json|```/gi, '').trim());
+        vqIndex = 0; vqActive = true;
+        document.getElementById('vqStartBtn').style.display = 'none';
+        document.getElementById('vqStopBtn').style.display = 'inline-flex';
+        askNextVoiceQuestion();
+      } catch (err) { status.textContent = 'Error: ' + err.message; }
+    }
+    function stopVoiceQuiz() {
+      vqActive = false; window.speechSynthesis?.cancel(); if (vqRec) try { vqRec.stop(); } catch {}
+      document.getElementById('vqRing').classList.remove('listening');
+      document.getElementById('vqStartBtn').style.display = 'inline-flex';
+      document.getElementById('vqStopBtn').style.display = 'none';
+      document.getElementById('vqStatus').textContent = 'Voice Quiz Stopped';
+    }
+    function speakAndThen(text, cb) {
+      if (!('speechSynthesis' in window)) return cb && cb();
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/[*#$`\\]/g, ''));
+      u.onend = () => cb && cb();
+      window.speechSynthesis.speak(u);
+    }
+    function askNextVoiceQuestion() {
+      if (!vqActive) return;
+      if (vqIndex >= vqQuestions.length) {
+        document.getElementById('vqStatus').textContent = '🎉 Voice Quiz Complete! (+40 XP)';
+        addXP(40); speakAndThen('Awesome work! You finished the voice quiz.', stopVoiceQuiz); return;
+      }
+      const q = vqQuestions[vqIndex];
+      document.getElementById('vqStatus').textContent = `Question ${vqIndex + 1} of ${vqQuestions.length}: Speaking...`;
+      document.getElementById('vqLog').innerHTML += `<div class="step-card"><strong>Q${vqIndex + 1}:</strong> ${escapeHtml(q.q)}</div>`;
+      speakAndThen(`Question ${vqIndex + 1}. ${q.q}`, () => {
+        if (!vqActive) return;
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        vqRec = new SR(); vqRec.lang = 'en-US';
+        document.getElementById('vqRing').classList.add('listening');
+        document.getElementById('vqStatus').textContent = '🎙️ Listening for your answer...';
+        vqRec.onresult = async (e) => {
+          document.getElementById('vqRing').classList.remove('listening');
+          const spoken = e.results[0][0].transcript;
+          document.getElementById('vqLog').innerHTML += `<div class="step-card god-step"><strong>You said:</strong> ${escapeHtml(spoken)}</div>`;
+          document.getElementById('vqStatus').textContent = 'Checking...';
+          try {
+            const check = await callGemini({ prompt: `Question: ${q.q}\nExpected Answer: ${q.a}\nStudent said: "${spoken}". Give a warm 1-sentence verdict saying if they got it right or the quick right answer.`, omniMode: 'solve', tier: 'fast' });
+            document.getElementById('vqLog').innerHTML += `<div class="muted" style="margin-bottom:8px;">🤖 ${escapeHtml(check.text)}</div>`;
+            vqIndex++;
+            speakAndThen(check.text, () => setTimeout(askNextVoiceQuestion, 500));
+          } catch { vqIndex++; askNextVoiceQuestion(); }
+        };
+        vqRec.onerror = () => { document.getElementById('vqRing').classList.remove('listening'); document.getElementById('vqStatus').textContent = 'Mic paused—tap Start to retry.'; };
+        vqRec.start();
+      });
+    }
+
+    // Blurting Memory Sprint
+    function startBlurtTimer() {
+      clearInterval(blurtInt); blurtSec = 180;
+      document.getElementById('blurtText').focus();
+      blurtInt = setInterval(() => {
+        if (blurtSec <= 0) { clearInterval(blurtInt); alert('⏱️ Time is up! Tap "Grade My Brain Dump" to see what you nailed.'); return; }
+        blurtSec--;
+        document.getElementById('blurtTimer').textContent = `${String(Math.floor(blurtSec / 60)).padStart(2, '0')}:${String(blurtSec % 60).padStart(2, '0')}`;
+      }, 1000);
+    }
+    async function gradeBlurting() {
+      clearInterval(blurtInt);
+      const topic = document.getElementById('blurtTopic').value.trim(), dump = document.getElementById('blurtText').value.trim();
+      if (!topic || !dump) return alert('Enter a topic and write your brain dump first.');
+      const out = document.getElementById('blurtResult'); out.style.display = 'block'; out.textContent = 'Comparing your memory dump against core facts...';
+      try {
+        const data = await callGemini({ prompt: `Topic: ${topic}\n\nStudent Brain Dump:\n${dump}`, omniMode: 'blurt', tier: 'standard' });
+        out.innerHTML = formatRichText(data.text); renderMathIn(out); addXP(35);
+      } catch (err) { out.textContent = 'Error: ' + err.message; }
+    }
+
+    // Flashcards, Focus Ring & Mistake Vault
+    async function generateFlashcards() {
+      const topic = document.getElementById('fcTopicInput').value.trim(); if (!topic) return alert('Enter a topic.');
+      document.getElementById('fcLabel').textContent = 'Generating...';
+      try {
+        const data = await callGemini({ prompt: `Create 5 flashcards for: ${topic}`, omniMode: 'flashcards', tier: 'fast' });
+        flashcards = JSON.parse(data.text.replace(/```json|```/gi, '').trim());
+        fcIndex = 0; fcFlipped = false; renderFlashcard();
+      } catch (err) { document.getElementById('fcLabel').textContent = 'Error'; document.getElementById('fcText').textContent = err.message; }
+    }
+    function renderFlashcard() {
+      if (!flashcards.length) return;
+      const c = flashcards[fcIndex];
+      document.getElementById('fcLabel').textContent = `${fcFlipped ? 'ANSWER' : 'QUESTION'} (${fcIndex + 1}/${flashcards.length}) • Tap to flip`;
+      const txt = document.getElementById('fcText'); txt.textContent = fcFlipped ? c.a : c.q; renderMathIn(txt);
+    }
+    function flipCard() { if (!flashcards.length) return; fcFlipped = !fcFlipped; renderFlashcard(); }
+    function nextCard() { if (!flashcards.length) return; fcIndex = (fcIndex + 1) % flashcards.length; fcFlipped = false; addXP(10); renderFlashcard(); }
+    function prevCard() { if (!flashcards.length) return; fcIndex = (fcIndex - 1 + flashcards.length) % flashcards.length; fcFlipped = false; renderFlashcard(); }
+    function startCommutePodcast() {
+      if (!flashcards.length) return alert('Generate flashcards first.');
+      speakText('Welcome to Kairo Commute Audio. ' + flashcards.map((c, i) => `Card ${i + 1}. Question: ${c.q}. Answer: ${c.a}.`).join(' '));
+    }
+
+    function toggleTimer() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; return; }
+      timerInterval = setInterval(() => {
+        if (timerSeconds <= 0) { clearInterval(timerInterval); timerInterval = null; alert('Focus session complete! +25 XP'); addXP(25); return; }
+        timerSeconds--;
+        document.getElementById('timerDisplay').textContent = `${String(Math.floor(timerSeconds / 60)).padStart(2, '0')}:${String(timerSeconds % 60).padStart(2, '0')}`;
+      }, 1000);
+    }
+    function resetTimer() { clearInterval(timerInterval); timerInterval = null; timerSeconds = 1500; document.getElementById('timerDisplay').textContent = '25:00'; }
+
+    function saveToMistakeVault() {
+      if (!lastResponseText) return;
+      state.vault.unshift({ id: Date.now(), learner: getActiveProfile().name, snippet: lastResponseText.slice(0, 150) + '...', nextReview: `Due ${new Date(Date.now() + 86400000).toLocaleDateString()} (1d • 3d • 7d)` });
+      saveState(); renderVault(); alert('Saved to Mistake Vault!');
+    }
+    function renderVault() {
+      const el = document.getElementById('vaultList');
+      if (!state.vault.length) { el.textContent = 'No saved items yet.'; return; }
+      el.innerHTML = state.vault.slice(0, 6).map(v => `<div class="step-card" style="padding:8px 10px;"><div style="font-size:0.75rem;color:var(--gold-bright);">${escapeHtml(v.learner)} • ${escapeHtml(v.nextReview)}</div><div style="font-size:0.84rem;">${escapeHtml(v.snippet)}</div></div>`).join('');
+    }
+
+    // =========================================================================
+    // TAB 5: PARENT BRIEFING, CONNECTION & SUPABASE
+    // =========================================================================
+    async function generateParentBriefing() {
+      const p = getActiveProfile(), out = document.getElementById('parentBriefOutput');
+      out.style.display = 'block'; out.textContent = 'Generating 30-second Parent Briefing...';
+      try {
+        const recent = state.proofLogs.slice(0, 5).map(l => `${l.mode}: ${l.explanation}`).join('; ') || 'General study sessions.';
+        const data = await callGemini({ prompt: `Learner: ${p.name} (${p.grade}), XP: ${p.xp}, Vault: ${state.vault.length}, Binders: ${state.binders.length}. Verified work: ${recent}`, omniMode: 'parent_brief', tier: 'fast' });
+        out.innerHTML = formatRichText(data.text);
+      } catch (err) { out.textContent = 'Error: ' + err.message; }
+    }
+    function exportProofOfWork() {
+      const p = getActiveProfile();
+      const lines = ['KAIRO TUTOR PROOF-OF-WORK INTEGRITY RECEIPT', `Learner: ${p.name} (${p.grade})`, `Total XP: ${p.xp}`, `Generated: ${new Date().toLocaleString()}`, '----------------------------------------', ...state.proofLogs.map(l => `[${l.date}] ${l.mode} (${l.verdict}): ${l.explanation}`)];
+      downloadText(lines.join('\n'), `kairo-proof-${p.name.toLowerCase()}.txt`);
+    }
+    function saveConnectionSettings() { state.connMode = document.getElementById('connMode').value; state.directApiKey = document.getElementById('directApiKey').value.trim(); saveState(); updateApiBadge(); }
+    function updateApiBadge() {
+      const txt = document.getElementById('apiText'), dot = document.getElementById('apiDot');
+      if (state.connMode === 'direct') { txt.textContent = state.directApiKey ? 'Direct Gemini' : 'Add API Key'; dot.className = state.directApiKey ? 'dot' : 'dot warn'; }
+      else { txt.textContent = 'Vercel Proxy'; dot.className = 'dot'; }
+    }
+    async function testGeminiConnection() {
+      const el = document.getElementById('connTestResult'); el.textContent = 'Pinging Gemini...'; const t0 = performance.now();
+      try { const res = await callGemini({ prompt: 'Reply with only: Kairo Tutor Online', omniMode: 'solve', tier: 'fast' }); el.textContent = `✅ Connected (${res.modelUsed}, ${Math.round(performance.now() - t0)}ms)`; }
+      catch (err) { el.textContent = `❌ Failed: ${err.message}`; }
+    }
+    let _fbAuth = null, _fbDb = null, _fbMods = null;
+    window._fbUser = null;
+
+    function parseFirebaseConfig(raw) {
+      let txt = String(raw || '').trim();
+      const braceStart = txt.indexOf('{'), braceEnd = txt.lastIndexOf('}');
+      if (braceStart !== -1 && braceEnd > braceStart) txt = txt.slice(braceStart, braceEnd + 1);
+      try { return JSON.parse(txt); } catch {}
+      // Allow pasting JS object literal directly from Firebase Console
+      const jsonish = txt.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":').replace(/'/g, '"').replace(/,\s*}/g, '}');
+      return JSON.parse(jsonish);
+    }
+
+    function toggleFbAutoSync() {
+      state.fbAutoSync = document.getElementById('fbAutoSyncToggle').checked;
+      saveState(true);
+    }
+
+    async function saveAndInitFirebase() {
+      const raw = document.getElementById('fbConfigInput').value.trim();
+      if (!raw) return alert('Paste your firebaseConfig object first.');
+      state.fbConfigRaw = raw;
+      saveState(true);
+      await initFirebaseFromConfig(raw, false);
+    }
+
+    async function initFirebaseFromConfig(raw, silent = false) {
+      const status = document.getElementById('fbStatus');
+      const badge = document.getElementById('fbAuthBadge');
+      try {
+        const cfg = parseFirebaseConfig(raw);
+        if (!cfg.apiKey || !cfg.projectId) throw new Error('Config must include apiKey and projectId.');
+        if (!silent) status.textContent = 'Loading Firebase SDK v13.5.1...';
+        if (!_fbMods) {
+          const [appMod, authMod, fsMod] = await Promise.all([
+            import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'),
+            import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'),
+            import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js')
+          ]);
+          _fbMods = { ...appMod, ...authMod, ...fsMod };
+        }
+        const existingApps = _fbMods.getApps ? _fbMods.getApps() : [];
+        const app = existingApps.length ? existingApps[0] : _fbMods.initializeApp(cfg);
+        _fbAuth = _fbMods.getAuth(app);
+        _fbDb = _fbMods.getFirestore(app);
+
+        document.getElementById('fbSignInBtn').style.display = 'inline-flex';
+        badge.textContent = 'Ready — Sign In';
+        if (!silent) status.textContent = '✅ Firebase connected! Tap "Sign in with Google" to start syncing.';
+
+        _fbMods.onAuthStateChanged(_fbAuth, async (user) => {
+          window._fbUser = user || null;
+          if (user) {
+            badge.textContent = `✅ ${user.displayName || user.email}`;
+            document.getElementById('fbSignInBtn').style.display = 'none';
+            document.getElementById('fbSignOutBtn').style.display = 'inline-flex';
+            document.getElementById('fbSyncControls').style.display = 'flex';
+            await pullFromFirebase(true);
+          } else {
+            badge.textContent = 'Signed Out';
+            document.getElementById('fbSignInBtn').style.display = 'inline-flex';
+            document.getElementById('fbSignOutBtn').style.display = 'none';
+            document.getElementById('fbSyncControls').style.display = 'none';
+          }
+        });
+      } catch (err) {
+        badge.textContent = 'Config Error';
+        status.textContent = '❌ Firebase setup error: ' + err.message;
+      }
+    }
+
+    async function kairoGoogleLogin() {
+      const status = document.getElementById('fbStatus');
+      if (!_fbAuth || !_fbMods) return alert('Connect Firebase first.');
+      try {
+        status.textContent = 'Opening Google Sign-In...';
+        await _fbMods.signInWithPopup(_fbAuth, new _fbMods.GoogleAuthProvider());
+      } catch (err) {
+        status.textContent = '❌ Sign-in error: ' + err.message;
+      }
+    }
+
+    async function kairoGoogleLogout() {
+      if (_fbAuth && _fbMods) await _fbMods.signOut(_fbAuth);
+      document.getElementById('fbStatus').textContent = 'Signed out of Firebase.';
+    }
+
+    window.pushToFirebase = async function(isAuto = false) {
+      const status = document.getElementById('fbStatus');
+      if (!window._fbUser || !_fbDb || !_fbMods) return;
+      try {
+        if (!isAuto) status.textContent = 'Pushing to Cloud Firestore...';
+        const { directApiKey, ...safePayload } = state;
+        await _fbMods.setDoc(_fbMods.doc(_fbDb, 'users', window._fbUser.uid), {
+          payload: safePayload,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+        status.textContent = `✅ ${isAuto ? 'Auto-synced' : 'Synced'} to Firebase at ${new Date().toLocaleTimeString()}`;
+      } catch (err) {
+        status.textContent = '❌ Push error: ' + err.message;
+      }
+    };
+
+    async function pullFromFirebase(isAuto = false) {
+      const status = document.getElementById('fbStatus');
+      if (!window._fbUser || !_fbDb || !_fbMods) return;
+      try {
+        if (!isAuto) status.textContent = 'Pulling from Cloud Firestore...';
+        const snap = await _fbMods.getDoc(_fbMods.doc(_fbDb, 'users', window._fbUser.uid));
+        if (snap.exists() && snap.data().payload) {
+          const localKey = state.directApiKey;
+          const localFb = state.fbConfigRaw;
+          state = { ...defaultState, ...snap.data().payload, directApiKey: localKey, fbConfigRaw: localFb };
+          saveState(true);
+          renderProfileUI(); renderVault(); renderBinders(); applyAccessibility();
+          status.textContent = `✅ Pulled cloud data (${new Date().toLocaleTimeString()})`;
+        } else {
+          status.textContent = 'Signed in! No cloud save yet — pushing current data...';
+          await window.pushToFirebase(true);
+        }
+      } catch (err) {
+        status.textContent = '❌ Pull error: ' + err.message;
+      }
+    }
+
+    // Utilities
+    function renderSourceChips(id, sources = []) {
+      const el = document.getElementById(id); if (!sources || !sources.length) { el.innerHTML = ''; return; }
+      const seen = new Set(), uniq = sources.filter(s => { if (seen.has(s.uri)) return false; seen.add(s.uri); return true; });
+      el.innerHTML = uniq.slice(0, 10).map((s, i) => `<a class="source-chip" href="${escapeHtml(s.uri)}" target="_blank" rel="noopener noreferrer">🔗 [${i + 1}] ${escapeHtml(s.title)}</a>`).join('');
+    }
+    function renderMathIn(el) {
+      if (window.renderMathInElement && el) {
+        try { window.renderMathInElement(el, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }, { left: '\\(', right: '\\)', display: false }, { left: '\\[', right: '\\]', display: true }], throwOnError: false }); } catch {}
+      }
+    }
+    function startVoiceInput(targetId) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return alert('Voice input not supported in this browser.');
+      const rec = new SR(); rec.lang = 'en-US';
+      rec.onresult = (e) => { const el = document.getElementById(targetId); el.value = (el.value ? el.value + ' ' : '') + e.results[0][0].transcript; };
+      rec.start();
+    }
+    function speakText(text) { if (!('speechSynthesis' in window) || !text) return; window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[*#$`\\]/g, '')); window.speechSynthesis.speak(u); }
+    function copyPlain(text) { if (!text) return; navigator.clipboard?.writeText(text).then(() => alert('Copied to clipboard!')).catch(() => {}); }
+    function downloadText(text, filename) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text || ''], { type: 'text/plain;charset=utf-8' })); a.download = filename; a.click(); }
+    function addXP(pts) { const p = getActiveProfile(); p.xp += pts; saveState(); document.getElementById('xpBadge').textContent = `${p.xp} XP`; }
+    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function formatRichText(s) {
+      return escapeHtml(s)
+        .replace(/^### (.+)$/gm, '<h4 style="color:var(--gold-bright);margin:10px 0 4px;">$1</h4>')
+        .replace(/^## (.+)$/gm, '<h3 style="color:var(--gold-bright);margin:12px 0 6px;">$1</h3>')
+        .replace(/^# (.+)$/gm, '<h2 style="color:var(--gold-bright);margin:14px 0 6px;">$1</h2>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/`([^`]+)`/g, '<code style="background:#1e293b;padding:2px 5px;border-radius:4px;">$1</code>')
+        .replace(/\n/g, '<br/>');
+    }
+
+    init();
+  </script>
+</body>
+</html>
