@@ -343,7 +343,7 @@
           <span class="muted" id="xpBadge">0 XP</span>
         </div>
         <p class="muted" id="omniDesc" style="margin-top:0;">
-          <strong>Honor Mode</strong> guides step-by-step. <strong>God Mode</strong> (PIN: 1234) answers any K–PhD question with full shown work and textbook KaTeX math.
+          <strong>Kairo Tutor (Honor Edition)</strong> guides you step-by-step with Socratic hints, textbook KaTeX math, and interactive checks so you truly master every subject.
         </p>
 
         <textarea id="solveInput" rows="3" placeholder="Ask any question (Math, Physics, Chemistry, History, Coding, AP/College) or snap a photo..."></textarea>
@@ -1085,18 +1085,7 @@
     <button class="nav-btn" data-tab="hub" onclick="switchTab('hub')"><span class="ico">👤</span>Hub</button>
   </nav>
 
-  <!-- Parent PIN Modal -->
-  <div class="modal-backdrop" id="pinModal">
-    <div class="modal">
-      <div class="card-title">🔒 Parent PIN Required</div>
-      <p class="muted">Enter Parent PIN to unlock <strong>God Mode</strong> (full answers, full shown work, and complete essays). Default PIN: <strong>1234</strong>.</p>
-      <input type="password" id="pinInput" inputmode="numeric" maxlength="6" placeholder="1234" onkeydown="if(event.key==='Enter') confirmPin()" />
-      <div class="row" style="margin-top:12px;justify-content:flex-end;">
-        <button class="btn" onclick="closePinModal()">Cancel</button>
-        <button class="btn primary" onclick="confirmPin()">Unlock God Mode</button>
-      </div>
-    </div>
-  </div>
+
 
   <script>
     const SUBJECTS_BY_GRADE = {
@@ -1109,7 +1098,7 @@
     };
 
     const OMNI_META = {
-      solve: { title: '⚡ Snap & Solve — Any Subject, K–PhD', desc: 'Honor Mode guides step-by-step. God Mode (PIN: 1234) answers any question with full shown work and textbook KaTeX math.' },
+      solve: { title: '🛡️ Guided Snap & Solve — Honor Mode', desc: 'Snap homework or type any question. Kairo Tutor gives one clear Socratic hint at a time so you learn it for real.' },
       check: { title: '✅ CHECK — Grade My Completed Work', desc: 'Snap or paste finished homework. Kairo pinpoints exact mistake steps and explains the fix.' },
       notes: { title: '📝 NOTES — Distill & Outline', desc: 'Snap a textbook page or paste notes to build clean Cornell notes and 3 self-check questions.' },
       plan: { title: '📅 PLAN — Study Roadmap', desc: 'Enter your exam date or deadline to get an actionable day-by-day checklist.' },
@@ -1220,13 +1209,9 @@
 
       const btn = document.getElementById('modeToggleBtn');
       const essayHint = document.getElementById('essayModeHint');
-      if (true) {
-        btn.className = 'badge honor'; btn.textContent = '🛡️ Honor';
-        if (essayHint) essayHint.textContent = 'Honor Mode: Socratic Blueprint & Outline';
-      } else {
-        btn.className = 'badge god'; btn.textContent = '⚡ God Mode';
-        if (essayHint) essayHint.textContent = 'God Mode: Complete Essay + Citations';
-      }
+      p.honorMode = true;
+      if (btn) { btn.className = 'badge honor'; btn.textContent = '🛡️ Honor Locked'; }
+      if (essayHint) essayHint.textContent = 'Guided Essay Coach: Thesis, Blueprint, Model Hook & HUMAN Polish';
 
       const sel = document.getElementById('subjectSelect');
       const list = SUBJECTS_BY_GRADE[p.grade] || SUBJECTS_BY_GRADE['9-12'];
@@ -1249,7 +1234,7 @@
       const interests = document.getElementById('newProfInterests').value.split(',').map(s => s.trim()).filter(Boolean);
       if (!name) return alert('Enter a learner name.');
       const id = 'p_' + Date.now();
-      state.profiles.push({ id, name, grade, interests, xp: 0, honorMode: grade === 'K-2' || grade === '3-5' });
+      state.profiles.push({ id, name, grade, interests, xp: 0, honorMode: true });
       state.activeProfileId = id;
       document.getElementById('newProfName').value = '';
       document.getElementById('newProfInterests').value = '';
@@ -1282,22 +1267,9 @@
       document.getElementById('omniDesc').innerHTML = meta.desc;
     }
 
-    function handleModeToggle() { return; 
-      const p = getActiveProfile();
-      if (true) {
-        document.getElementById('pinModal').classList.add('open');
-        document.getElementById('pinInput').value = '';
-        document.getElementById('pinInput').focus();
-      } else {
-        true = true; saveState(); renderProfileUI();
-      }
-    }
-    function closePinModal() { document.getElementById('pinModal').classList.remove('open'); }
-    function confirmPin() {
-      if (document.getElementById('pinInput').value.trim() === state.parentPin) {
-        getActiveProfile().honorMode = false; saveState(); renderProfileUI(); closePinModal();
-      } else alert('Incorrect PIN (default is 1234).');
-    }
+    function handleModeToggle() { /* Kairo Tutor is permanently Honor Mode */ }
+    function closePinModal() {}
+    function confirmPin() {}
 
     // =========================================================================
     // IMAGE COMPRESSION, SCRATCHPAD & INTERACTIVE GRAPHING CALCULATOR
@@ -1476,7 +1448,7 @@
       const mathFmt = ' MATH FORMATTING: Use LaTeX $...$ for inline math and $$...$$ for display equations.';
 
       const map = {
-        solve: true
+        solve: p.honorMode
           ? 'MODE [SOLVE - HONOR]: Never give the final answer directly. Give one Socratic hint at a time and end with a guiding question.'
           : 'MODE [SOLVE - GOD MODE]: Answer ANY K-PhD question completely and accurately. Show ALL step-by-step work (Step 1, Step 2, Step 3...), formulas, substitutions, plug-back verification check, and a clearly highlighted Final Answer.',
         check: 'MODE [CHECK]: Inspect completed work. Mark what is right, pinpoint the exact mistake step, explain why, and show how to fix only that step.',
@@ -1485,7 +1457,7 @@
         beyond: 'MODE [BEYOND]: Connect the topic to real life, careers, and the learner interests.',
         human: 'MODE [HUMAN EDITOR]: Tighten wordy sentences, strip robotic phrasing, keep authentic voice, and list 3 improvements made.',
         research: 'MODE [RESEARCH COMPILER]: Using live web search, compile a scholarly research dossier: Executive Overview, 4-5 Key Findings with inline citations, Counterarguments, and formatted Works Cited / References. Cite only real sources.',
-        essay: true
+        essay: p.honorMode
           ? 'MODE [ESSAY - GUIDED COACH]: Act as an elite writing coach. Provide: 1) 2 strong Thesis options, 2) Paragraph-by-paragraph A+ Essay Blueprint with topic sentences, transitions, and evidence slots, 3) A short 2-sentence model opening hook to demonstrate tone, and 4) Formatted citation guidance—empowering the student to write their own authentic essay.'
           : 'MODE [ESSAY - GOD MODE]: Write a complete, publication-grade essay matching the exact type, length, grade level, and citation style, including formatted References/Works Cited.',
         thesis: 'MODE [THESIS BUILDER]: Provide 3 strong, distinct, arguable thesis statements and explain why each works.',
@@ -1517,10 +1489,11 @@
 
     async function callGemini({ prompt = '', history = [], imageBase64 = '', tier = 'standard', omniMode = 'solve', subject = 'General Studies', teachStage = 0, useSearch = false }) {
       const p = getActiveProfile();
+      p.honorMode = true;
       if (state.connMode === 'proxy') {
         const res = await fetch('/api/gemini', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt, history, imageBase64, tier, omniMode, subject, teachStage, honorMode: true, gradeLevel: p.grade, interests: p.interests, isKidMode: isKidProfile(p), mathSelfCheck: true, useSearch })
+          body: JSON.stringify({ prompt, history, imageBase64, tier, omniMode, subject, teachStage, appEdition: 'tutor', honorMode: true, gradeLevel: p.grade, interests: p.interests, isKidMode: isKidProfile(p), mathSelfCheck: true, useSearch })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -1541,7 +1514,7 @@
       let lastErr = null;
       for (const model of models) {
         try {
-          const reqBody = { system_instruction: { parts: [{ text: sysText }] }, contents, generationConfig: { temperature: true ? 0.45 : 0.3 } };
+          const reqBody = { system_instruction: { parts: [{ text: sysText }] }, contents, generationConfig: { temperature: p.honorMode ? 0.45 : 0.3 } };
           if (useSearch) reqBody.tools = [{ google_search: {} }];
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
             method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.directApiKey }, body: JSON.stringify(reqBody)
@@ -1586,12 +1559,12 @@
           imageBase64: compressedBase64,
           tier: document.getElementById('tierSelect')?.value || 'standard',
           omniMode: currentOmni,
-          useSearch: !true && currentOmni === 'solve' && !compressedBase64
+          useSearch: !p.honorMode && currentOmni === 'solve' && !compressedBase64
         });
         lastResponseText = data.text;
         chatHistory.push({ role: 'user', text: prompt || '[Image]' }, { role: 'model', text: data.text });
-        displayStepReveal(data.text, `${currentOmni.toUpperCase()} (${true ? 'HONOR' : 'GOD MODE'}) • ${data.modelUsed}`, !true);
-        addXP(true ? 20 : 10);
+        displayStepReveal(data.text, `${currentOmni.toUpperCase()} (${p.honorMode ? 'HONOR' : 'GOD MODE'}) • ${data.modelUsed}`, !p.honorMode);
+        addXP(p.honorMode ? 20 : 10);
         if (isKidProfile(p)) speakText(data.text);
       } catch (err) {
         errDiv.innerHTML = `<div class="error-card"><strong>Gemini Error:</strong> ${escapeHtml(err.message)}<br/><button class="btn" style="margin-top:8px;" onclick="switchTab('hub')">Open Hub → Gemini Setup</button></div>`;
@@ -1608,7 +1581,7 @@
     }
     function renderRevealedSteps() {
       const box = document.getElementById('stepRevealContainer');
-      const isGod = false;
+      const isGod = !getActiveProfile().honorMode;
       box.innerHTML = currentSteps.slice(0, revealedCount).map(s => `<div class="step-card ${isGod ? 'god-step' : ''}">${formatRichText(s)}</div>`).join('');
       renderMathIn(box);
       document.getElementById('revealControls').style.display = revealedCount < currentSteps.length ? 'flex' : 'none';
